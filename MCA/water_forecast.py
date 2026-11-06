@@ -52,7 +52,8 @@ import numpy as np
 gdf_grid = gpd.read_file('../data/interim/grid/grid_morocco_clear.shp')
 
 # Precipitation and PET data
-# Source: Future projection of droughts in Morocco and potential impact on agriculture (PDF in Teams)
+# Source: Gumus et al. 2024, J. Environ. Manage. 367, 122019, Fig. 3 (p. 7):
+# panel Near Future 2025-2050, SSP2-4.5; values are class midpoints (see Annahmen.md)
 gdf_precipitation   = gpd.read_file('../data/raw/climate/Precipitation_morocco_2050_corr.shp').to_crs('EPSG:32629')
 gdf_pet             = gpd.read_file('../data/raw/climate/PET_morocco_2050_corr.shp').to_crs('EPSG:32629')
 

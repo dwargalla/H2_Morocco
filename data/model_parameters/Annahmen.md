@@ -63,7 +63,7 @@ Offene Fragen zu Quellen und Werten stehen im Fehlerprotokoll (Nummer in der let
 | Verteilung Agrarwasser | nach tatsächlich bewässerter Fläche (FAO GMIA v5, Stand ca. 2005), 2050 gleich | `MCA/water_consumption.py`, `MCA/ki_generiert/irrigation_grid.py` | Siebert et al. 2013 | Methode | 31 |
 | Verteilung Stadt- und Industriewasser | nach Fläche GlobCover 190 bzw. OSM `industrial` | `MCA/water_consumption.py:81–83` | Festlegung im Projekt | Methode | |
 | Wasserdargebot 2050 [Mio. m³/a] | gesamt 8.535 = Grundwasser 1.636 + Oberflächenwasser 6.899 | `MCA/water_forecast.py:81, 101, 106` | Hellegers et al. 2013, Tab. 1, S. 65 (2040–2050, mittlere Klimaprojektion); wird absolut statt relativ angewendet | Code | 77, 115, 116 |
-| Verteilung des Rückgangs 2050 | nach klimatischer Wasserbilanz je Zelle | `MCA/water_forecast.py` | Gumus et al. 2024 (`Gumus2024JEnvMan`) | Methode | 36, Korrekturplan F-23 |
+| Verteilung des Rückgangs 2050 | nach klimatischer Wasserbilanz je Zelle | `MCA/water_forecast.py` | Gumus et al. 2024 (`Gumus2024JEnvMan`), Fig. 3, S. 7: Karten Niederschlag und PET, Near Future 2025–2050, SSP2-4.5; Klassen-Polygone mit Klassenmitten, vermutlich von den Autoren bereitgestellt | Methode | 36, Korrekturplan F-23 |
 | Wasser-Score | 50 % Dargebot + 50 % Überschuss (Dargebot − Verbrauch), je min-max; 2050 mit 2025 als Maßstab | `MCA/water_net.py:54–57`, `MCA/water_forecast.py:128–132` | Festlegung im Projekt | Code | 70 |
 | Küstenzellen | Wasser-Score pauschal **100** (Entsalzung möglich) | `MCA/water_net.py:68`, `MCA/water_forecast.py:143` | Planungsannahme | Code | 69 |
 
