@@ -1,4 +1,6 @@
-"""Schritt 1b der Kostenanalyse: Volllaststunden der Referenzpunkte aus den Profilen.
+"""Berechnet aus den Stundenprofilen die PV- und Wind-Volllaststunden jedes Referenzpunkts.
+
+Schritt 1b der Kostenanalyse: Volllaststunden der Referenzpunkte aus den Profilen.
 
 **KI-generiert:** erstellt mit Claude (Claude Code) am 05.11.2026, Übersicht in
 ``ki_generiert/README.md``. Gegen den bisherigen Stand geprüft, siehe Hinweise.

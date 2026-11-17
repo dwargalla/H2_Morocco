@@ -1,4 +1,6 @@
-"""MCA-Kriterium Landwirtschaft: Anteil Ackerfläche je Zelle für 2025 und 2050.
+"""Misst den Anteil Ackerland je Zelle (viel Acker = schlecht, wegen Flächenkonkurrenz).
+
+MCA-Kriterium Landwirtschaft: Anteil Ackerfläche je Zelle für 2025 und 2050.
 
 Wählt die GlobCover-Klassen 11–32 (Acker- und Mosaikflächen) und berechnet je
 Zelle den Flächenanteil (0–1), einmal mit der heutigen und einmal mit der

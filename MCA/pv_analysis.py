@@ -1,4 +1,6 @@
-"""MCA-Kriterium PV-Ertrag: mittlerer spezifischer PV-Ertrag je Rasterzelle.
+"""Bewertet den PV-Ertrag je Zelle.
+
+MCA-Kriterium PV-Ertrag: mittlerer spezifischer PV-Ertrag je Rasterzelle.
 
 Verschneidet das Raster mit den PV-Polygonen aus dem Global Solar Atlas
 (räumlicher Join, ``intersects``) und bildet je Zelle den Mittelwert von

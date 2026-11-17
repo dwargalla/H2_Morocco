@@ -1,4 +1,6 @@
-"""MCA-Kriterium Wasser 2025: Wasser-Score 0–100 je Zelle.
+"""Bewertet, wie viel Wasser 2025 in jeder Zelle nach Abzug des Verbrauchs übrig ist.
+
+MCA-Kriterium Wasser 2025: Wasser-Score 0–100 je Zelle.
 
 Score = 50 × min-max(Dargebot) + 50 × min-max(Überschuss), mit
 Dargebot = Grund- + Oberflächenwasser und Überschuss = Dargebot − Verbrauch

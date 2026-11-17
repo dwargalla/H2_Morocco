@@ -1,4 +1,6 @@
-"""MCA-Kriterium Wasser 2050: Wasser-Score 0–100 je Zelle unter Klimawandel.
+"""Wie water_net.py, aber für 2050: weniger Wasser durch den Klimawandel, mehr Verbrauch.
+
+MCA-Kriterium Wasser 2050: Wasser-Score 0–100 je Zelle unter Klimawandel.
 
 1. Bildet die klimatische Wasserbilanz CWB = Niederschlag − PET 2050 als
    Verschneidung der beiden Projektions-Layer und speichert sie.

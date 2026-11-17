@@ -1,4 +1,6 @@
-"""Bewässerungsfläche je Rasterzelle aus Global AEI 2020 (Kebede et al. 2025).
+"""Überträgt die Bewässerungskarte (Global AEI 2020) auf das Modellraster: Hektar Bewässerung je Zelle.
+
+Bewässerungsfläche je Rasterzelle aus Global AEI 2020 (Kebede et al. 2025).
 
 **KI-generiert:** erstellt mit Claude (Claude Code) am 05.11.2026, umgestellt auf
 AEI 2020 am 17.11.2026, Übersicht in ``ki_generiert/README.md``.

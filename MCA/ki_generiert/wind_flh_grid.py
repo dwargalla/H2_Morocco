@@ -1,4 +1,6 @@
-"""Wind-Volllaststunden je Rasterzelle aus dem Global Wind Atlas.
+"""Überträgt die Windkarte (Global Wind Atlas) auf das Modellraster: Wind-Volllaststunden je Zelle.
+
+Wind-Volllaststunden je Rasterzelle aus dem Global Wind Atlas.
 
 **KI-generiert:** erstellt mit Claude (Claude Code) am 05.11.2026, Übersicht in
 ``ki_generiert/README.md``. Ersetzt den QGIS-Layer unbekannter Herkunft, siehe Hinweise.

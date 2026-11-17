@@ -1,4 +1,6 @@
-"""Vergleich MCA ↔ Kostenanalyse als Folie (16:9, PNG).
+"""Vergleicht MCA und Wasserstoffkosten auf einer Folie: Liegen die besten Standorte am selben Ort?
+
+Vergleich MCA ↔ Kostenanalyse als Folie (16:9, PNG).
 
 Legt einen neuen Laufordner results/runs/<datum>_<commit>_compare/ an und zeichnet dort
 overview.png: Herkunft, Kennzahlen, Kostenanteile, geänderte Kostenparameter und je Jahr

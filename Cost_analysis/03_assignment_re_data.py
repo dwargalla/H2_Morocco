@@ -1,4 +1,6 @@
-"""Schritt 3 der Kostenanalyse: Standortkoordinaten an die PyPSA-Ergebnisse anhängen.
+"""Hängt die Koordinaten der Referenzpunkte an die PyPSA-Ergebnisse an.
+
+Schritt 3 der Kostenanalyse: Standortkoordinaten an die PyPSA-Ergebnisse anhängen.
 
 Verknüpft die Zeilen von ``FLH_electrolyzer_{2025,2050}.csv`` positionell mit den
 Koordinaten (Zeilen 0–49: PV-Punkte, 50–99: Wind-Punkte) und speichert sie als

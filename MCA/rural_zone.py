@@ -1,4 +1,6 @@
-"""MCA-Kriterium ländliche Fläche: Anteil Wald/Busch/Grasland/Brache je Zelle für 2025 und 2050.
+"""Misst den Anteil freier ländlicher Fläche je Zelle (Wald, Busch, Grasland, Brache).
+
+MCA-Kriterium ländliche Fläche: Anteil Wald/Busch/Grasland/Brache je Zelle für 2025 und 2050.
 
 Wählt die GlobCover-Klassen 40–185 und 200–230 und berechnet je Zelle den
 Flächenanteil (0–1) für die heutige und die fortgeschriebene Landnutzung.

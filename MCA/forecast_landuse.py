@@ -1,4 +1,6 @@
-"""Schreibt die Landnutzung (GlobCover) auf 2050 fort, indem Stadtflächen wachsen.
+"""Schätzt die Landnutzung 2050, indem die Städte wachsen.
+
+Schreibt die Landnutzung (GlobCover) auf 2050 fort, indem Stadtflächen wachsen.
 
 Für jede Verwaltungsregion werden die heutigen Stadtflächen (GlobCover-Klasse
 190) um ihren Schwerpunkt skaliert, bis ihre Fläche dem regionalen Zielwert

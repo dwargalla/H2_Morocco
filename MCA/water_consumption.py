@@ -1,4 +1,6 @@
-"""Heutiger und künftiger Wasserverbrauch je Zelle (2025, 2050) in Mrd. m³/a.
+"""Verteilt den nationalen Wasserverbrauch auf die Zellen: Landwirtschaft nach Bewässerungsfläche, Städte nach Siedlungsfläche, Industrie nach Industriefläche.
+
+Heutiger und künftiger Wasserverbrauch je Zelle (2025, 2050) in Mrd. m³/a.
 
 Verteilt den nationalen Wasserverbrauch (15,9 bzw. 24,223 Mrd. m³/a) nach
 Sektoranteilen auf Flächen:

@@ -1,4 +1,6 @@
-"""Schritt 0 der Kostenanalyse (neu): stündliche ERA5-Wetterdaten für Marokko vom Copernicus CDS.
+"""Lädt stündliche ERA5-Wetterdaten für Marokko herunter (derzeit von keinem Schritt genutzt).
+
+Schritt 0 der Kostenanalyse (neu): stündliche ERA5-Wetterdaten für Marokko vom Copernicus CDS.
 
 Lädt "ERA5 hourly data on single levels" für das Rechteck um das 10-km-Raster
 (plus eine ERA5-Zelle Rand) herunter, eine NetCDF-Datei pro Monat. Die

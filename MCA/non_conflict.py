@@ -1,4 +1,6 @@
-"""MCA-Kriterium Nicht-Konfliktgebiet (soziopolitische Stabilität).
+"""Bewertet, wie weit eine Zelle vom Westsahara-Konflikt entfernt ist (weiter weg = stabiler).
+
+MCA-Kriterium Nicht-Konfliktgebiet (soziopolitische Stabilität).
 
 Berechnet für jeden Zellmittelpunkt den Abstand zur Westsahara
 (``conflict_area.shp``) und zu Kernmarokko (``morocco.geojson``) und bildet das

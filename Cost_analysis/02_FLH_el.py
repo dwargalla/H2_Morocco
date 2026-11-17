@@ -1,4 +1,6 @@
-"""Schritt 2 der Kostenanalyse: kostenoptimale Auslegung von PV, Wind und Elektrolyseur je Standort.
+"""Legt für jeden Referenzpunkt PV, Wind und Elektrolyseur kostenoptimal aus (PyPSA).
+
+Schritt 2 der Kostenanalyse: kostenoptimale Auslegung von PV, Wind und Elektrolyseur je Standort.
 
 Baut mit PyPSA ein Modell aus Strom- und Wasserstoffbus: PV und Wind (Profile
 aus ``pv_wind_electricity.csv``) speisen über einen Elektrolyseur eine feste

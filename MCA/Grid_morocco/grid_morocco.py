@@ -1,4 +1,6 @@
-"""Erzeugt das 10-km-Raster über Marokko, roh und auf die Landesgrenze zugeschnitten.
+"""Legt das 10-km-Raster über Marokko, auf dem alle weiteren Rechnungen laufen.
+
+Erzeugt das 10-km-Raster über Marokko, roh und auf die Landesgrenze zugeschnitten.
 
 Legt ein Rechteckgitter mit 10 000 m Kantenlänge über die Bounding Box der
 Landesgrenze (EPSG:32629, UTM 29N) und behält nur Zellen, die die Grenze

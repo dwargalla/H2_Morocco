@@ -1,4 +1,6 @@
-"""No-Go-Maske der MCA (1 = zulässig, 0 = ausgeschlossen).
+"""Markiert Zellen, in denen nicht gebaut werden darf (Militär, Naturschutz, Gebirge).
+
+No-Go-Maske der MCA (1 = zulässig, 0 = ausgeschlossen).
 
 Eine Zelle wird ausgeschlossen, wenn mindestens 50 % ihrer Fläche von
 OSM-Flächen der Klassen ``military``, ``nature_reserve`` oder

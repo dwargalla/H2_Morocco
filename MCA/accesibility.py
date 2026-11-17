@@ -1,4 +1,6 @@
-"""MCA-Kriterium Erreichbarkeit: Länge von Straßen und Schienen je Klasse und Zelle.
+"""Bewertet, wie gut jede Zelle über Straßen und Schienen erreichbar ist.
+
+MCA-Kriterium Erreichbarkeit: Länge von Straßen und Schienen je Klasse und Zelle.
 
 Fasst OSM-Straßen und -Schienen zusammen, filtert 12 Klassen (motorway …
 unclassified, railway) und summiert je Zelle die Länge [m] jeder Klasse

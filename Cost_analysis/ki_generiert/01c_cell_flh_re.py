@@ -1,4 +1,6 @@
-"""Schritt 1c der Kostenanalyse: PV-Ertrag und Wind-Volllaststunden je Rasterzelle.
+"""Holt PV- und Wind-Volllaststunden je Zelle aus der MCA, damit 04 jeder Zelle einen ähnlichen Referenzpunkt zuordnen kann.
+
+Schritt 1c der Kostenanalyse: PV-Ertrag und Wind-Volllaststunden je Rasterzelle.
 
 **KI-generiert:** erstellt mit Claude (Claude Code) am 05.11.2026, Übersicht in
 ``ki_generiert/README.md``. Ersetzt ``cell_flh_re.csv`` unbekannter Herkunft, siehe Hinweise.

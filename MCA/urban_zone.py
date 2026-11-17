@@ -1,4 +1,6 @@
-"""MCA-Kriterium Stadtfläche: Anteil Siedlungsfläche je Zelle für 2025 und 2050.
+"""Misst den Anteil Stadtfläche je Zelle (viel Stadt = schlecht).
+
+MCA-Kriterium Stadtfläche: Anteil Siedlungsfläche je Zelle für 2025 und 2050.
 
 Wählt die GlobCover-Klasse 190 (Siedlungsfläche) und berechnet je Zelle den
 Flächenanteil (0–1) für die heutige und die fortgeschriebene Landnutzung. In

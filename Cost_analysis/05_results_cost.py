@@ -1,4 +1,6 @@
-"""Schritt 5 der Kostenanalyse: Kostenkarten, Balkendiagramme und zusammengefasste Ergebnis-CSV.
+"""Zeichnet Karten und Diagramme zu den Wasserstoffkosten.
+
+Schritt 5 der Kostenanalyse: Kostenkarten, Balkendiagramme und zusammengefasste Ergebnis-CSV.
 
 Eingaben:
     data/raw/boundaries/morocco_Morocco_Country_Boundary.shp

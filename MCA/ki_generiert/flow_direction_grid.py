@@ -1,4 +1,6 @@
-"""Aggregiert das Fließrichtungsraster (MERIT Hydro) auf das 10-km-Raster.
+"""Überträgt die Fließrichtungskarte (MERIT Hydro) auf das Modellraster, als Gewicht für die Verteilung des Oberflächenwassers.
+
+Aggregiert das Fließrichtungsraster (MERIT Hydro) auf das 10-km-Raster.
 
 **KI-generiert:** erstellt mit Claude (Claude Code) am 05.11.2026, Übersicht in
 ``ki_generiert/README.md``. Gegen den bisherigen Stand geprüft, siehe Hinweise.

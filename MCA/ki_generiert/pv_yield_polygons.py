@@ -1,4 +1,6 @@
-"""Wandelt den PV-Jahresertrag des Global Solar Atlas in Polygone um.
+"""Wandelt die PV-Ertragskarte (Global Solar Atlas) in Polygone um, damit pv_analysis.py sie je Zelle mitteln kann.
+
+Wandelt den PV-Jahresertrag des Global Solar Atlas in Polygone um.
 
 **KI-generiert:** erstellt mit Claude (Claude Code) am 05.11.2026, Übersicht in
 ``ki_generiert/README.md``. Gegen den bisherigen Stand geprüft, siehe Hinweise.

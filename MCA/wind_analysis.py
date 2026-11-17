@@ -1,4 +1,6 @@
-"""MCA-Kriterium Windertrag: mittlere Wind-Volllaststunden je Rasterzelle.
+"""Bewertet den Windertrag je Zelle.
+
+MCA-Kriterium Windertrag: mittlere Wind-Volllaststunden je Rasterzelle.
 
 Verschneidet das Raster mit den Wind-Polygonen (abgeleitet aus dem Global Wind
 Atlas, räumlicher Join ``intersects``) und bildet je Zelle den Mittelwert von

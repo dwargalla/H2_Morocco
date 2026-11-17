@@ -1,4 +1,6 @@
-"""MCA-Lauf festhalten und mit einem früheren MCA-Lauf vergleichen (Folie 16:9, PNG).
+"""Speichert den aktuellen MCA-Lauf und zeigt auf einer Folie, was sich zum letzten Lauf geändert hat.
+
+MCA-Lauf festhalten und mit einem früheren MCA-Lauf vergleichen (Folie 16:9, PNG).
 
 **KI-generiert:** erstellt mit Claude (Claude Code) am 05.11.2026.
 

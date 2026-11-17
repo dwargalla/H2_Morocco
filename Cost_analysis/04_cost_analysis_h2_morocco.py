@@ -1,4 +1,6 @@
-"""Schritt 4 der Kostenanalyse: Wasserstoffkosten je Rasterzelle für 2025 und 2050 (Hauptmodell).
+"""Hauptmodell: Wasserstoffkosten (LCOH) eines 100-MW-Elektrolyseurs für jede Zelle.
+
+Schritt 4 der Kostenanalyse: Wasserstoffkosten je Rasterzelle für 2025 und 2050 (Hauptmodell).
 
 Betrachtet einen 100-MW-PEM-Elektrolyseur. Ablauf:
     1. Abstände aller Zellen untereinander (7219 × 7219) und zum nächsten

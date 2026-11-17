@@ -1,4 +1,6 @@
-"""Schritt 1 der Kostenanalyse: stündliche PV- und Windprofile von renewables.ninja.
+"""Lädt für die Referenzpunkte stündliche PV- und Windprofile von renewables.ninja herunter.
+
+Schritt 1 der Kostenanalyse: stündliche PV- und Windprofile von renewables.ninja.
 
 Ruft für jeden Standort aus ``PV_WIND_50_Punkte.xlsx`` die Erzeugung 2019 einer
 1-kW-Anlage ab (PV: MERRA-2, Neigung 35°, Süd, 10 % Verluste; Wind: Vestas

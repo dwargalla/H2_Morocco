@@ -1,4 +1,6 @@
-"""Höhenspanne je Rasterzelle aus dem Copernicus DEM und daraus die Topografie-Maske.
+"""Schließt Gebirgszellen aus: Höhenspanne je Zelle aus dem Copernicus DEM, über 1.500 m bedeutet No-Go.
+
+Höhenspanne je Rasterzelle aus dem Copernicus DEM und daraus die Topografie-Maske.
 
 **KI-generiert:** erstellt mit Claude (Claude Code) am 05.11.2026, Übersicht in
 ``ki_generiert/README.md``. Gegen den bisherigen Stand geprüft, siehe Hinweise.

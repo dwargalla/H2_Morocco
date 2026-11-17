@@ -1,4 +1,6 @@
-"""MCA-Endergebnis: gewichteter Eignungs-Score 2025 und 2050 plus Karten.
+"""Fasst alle Kriterien gewichtet zum Eignungs-Score 0–100 je Zelle zusammen und zeichnet die Karten.
+
+MCA-Endergebnis: gewichteter Eignungs-Score 2025 und 2050 plus Karten.
 
 Liest alle Kriterien-CSVs aus ``data/interim/mca_criteria/``, skaliert sie auf 0–100
 (Landwirtschaft und Stadt invertiert; Wasser und Nicht-Konflikt sind bereits

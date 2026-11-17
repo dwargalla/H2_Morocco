@@ -1,4 +1,6 @@
-"""MCA-Kriterium Industriefläche: Anteil OSM-Industriefläche an jeder Zelle.
+"""Misst den Anteil Industriefläche je Zelle (viel Industrie = gut).
+
+MCA-Kriterium Industriefläche: Anteil OSM-Industriefläche an jeder Zelle.
 
 Vereinigt alle OSM-Landnutzungspolygone der Klasse ``industrial`` und berechnet
 je Zelle den Flächenanteil (0–1).
