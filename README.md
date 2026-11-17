@@ -146,7 +146,7 @@ Wasser ist das am stärksten gewichtete Kriterium und hat eine eigene Teilkette:
 |---|---|---|
 | `water_exploitable_sw.py` | `data/interim/water/water_availability_sw.csv` | Oberflächenwasser [Mio. m³/a] je Zelle: Das Dargebot jedes der 9 Einzugsgebiete wird nach `flow_direction_grid` auf die Zellen verteilt. Das sind summierte Fließrichtungs-Codes, keine Fließakkumulation (Fehlerprotokoll Nr. 110, Methode offen). |
 | `water_exploitable_gw.py` | `data/interim/water/water_availability_gw.csv` | Grundwasser [Mio. m³/a] je Zelle: Das Dargebot je Einzugsgebiet wird flächenanteilig auf die ergiebigen Aquifere (BGS-Atlas) verteilt. |
-| `water_consumption.py` | `data/interim/water/Water_Consumption_{2025,2050}.csv` | heutiger und künftiger Wasserverbrauch [Mrd. m³/a] je Zelle, verteilt nach Sektoranteilen: Landwirtschaft nach Bewässerungsfläche (FAO GMIA, `ki_generiert/irrigation_grid.py`), Städte nach GlobCover-Klasse 190, Industrie nach OSM |
+| `water_consumption.py` | `data/interim/water/Water_Consumption_{2025,2050}.csv` | heutiger und künftiger Wasserverbrauch [Mrd. m³/a] je Zelle, verteilt nach Sektoranteilen: Landwirtschaft nach Bewässerungsfläche (Global AEI 2020, `ki_generiert/irrigation_grid.py`), Städte nach GlobCover-Klasse 190, Industrie nach OSM |
 | `water_net.py` | `data/interim/mca_criteria/results_water_res_available.csv` | Score 2025 |
 | `water_forecast.py` | `data/interim/mca_criteria/results_water_res_availabil_2050.csv` (+ `data/interim/water/cwb.shp`, `water_availability_{sw,gw}_2050.csv` für die Kostenanalyse) | Score 2050: Der Rückgang des Wasserdargebots wird über die klimatische Wasserbilanz (Niederschlag − Verdunstung 2050) auf die Zellen verteilt. |
 

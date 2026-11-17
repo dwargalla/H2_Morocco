@@ -3,7 +3,7 @@
 Verteilt den nationalen Wasserverbrauch (15,9 bzw. 24,223 Mrd. m³/a) nach
 Sektoranteilen auf Flächen:
     - Landwirtschaft (87 % / 75 %): nach tatsächlich bewässerter Fläche je Zelle
-      (FAO GMIA v5, aus ki_generiert/irrigation_grid.py), in beiden Jahren dieselbe Verteilung
+      (Global AEI 2020, aus ki_generiert/irrigation_grid.py), in beiden Jahren dieselbe Verteilung
     - Städte (10,4 % / 22,3 %): GlobCover-Klasse 190
     - Industrie (2,6 % / 2,7 %): OSM-Klasse industrial (in beiden Jahren der heutige Stand)
 und summiert je Zelle die drei Anteile.
@@ -24,7 +24,7 @@ Hinweise:
       Flüssen oder Grundwasser (Korrekturplan F-21). Bis 05.11.2026 wurden GlobCover-Klassen
       gewichtet (11–13 voll, 20–21 zu 70 %, 30–32 zu 30 %); die Klasse „bewässert“ (11–13)
       ist in Marokko aber leer, das Wasser landete auf Mosaikflächen (Fehlerprotokoll Nr. 31).
-    - 2050: GMIA hat keine Zukunftswerte. Die Bewässerungsflächen bleiben wie 2025; dass
+    - 2050: AEI hat keine Zukunftswerte. Die Bewässerungsflächen bleiben wie 2025; dass
       Städte auf Bewässerungsflächen wachsen, ist vernachlässigt (kleine Fläche).
     - Direkt in VS Code oder aus beliebigem Arbeitsordner starten: ``python water_consumption.py``
 """
@@ -58,7 +58,7 @@ gdf_landuse_concat      = gpd.GeoDataFrame(pd.concat([gdf_landuse_mar, gdf_landu
     # Same source, but for future landuse (from forecast_landuse.py)
 gdf_landuse_concat_2050      = gpd.read_file('../data/interim/landuse/morocco_landuse_2050.shp')    #Landuse 2050
 
-    # Irrigated area per cell [ha] (FAO GMIA v5, from ki_generiert/irrigation_grid.py), used for 2025 and 2050
+    # Irrigated area per cell [ha] (Global AEI 2020, from ki_generiert/irrigation_grid.py), used for 2025 and 2050
 irrigated_area = pd.read_csv('../data/interim/water/irrigated_area_gmia.csv')['irrigated_area[ha]']
 irrigated_share = irrigated_area / irrigated_area.sum()     # share of each cell in the national irrigated area
 

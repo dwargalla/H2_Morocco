@@ -1,7 +1,7 @@
-"""Tatsächlich bewässerte Fläche je Rasterzelle aus der FAO Global Map of Irrigation Areas.
+"""Bewässerungsfläche je Rasterzelle aus Global AEI 2020 (Kebede et al. 2025).
 
-**KI-generiert:** erstellt mit Claude (Claude Code) am 05.11.2026, Übersicht in
-``ki_generiert/README.md``.
+**KI-generiert:** erstellt mit Claude (Claude Code) am 05.11.2026, umgestellt auf
+AEI 2020 am 17.11.2026, Übersicht in ``ki_generiert/README.md``.
 
 ``water_consumption.py`` verteilt damit den Agrarwasserbedarf auf die Zellen. Vorher
 wurden dafür GlobCover-Klassen genutzt; die Klasse „bewässertes Ackerland“ ist in
@@ -9,8 +9,8 @@ Marokko aber leer, so dass das Wasser auf Mosaikflächen mit Regenfeldbau landet
 (Fehlerprotokoll Nr. 31).
 
 Vorgehen:
-    1. Je GMIA-Pixel (5 Bogenminuten, etwa 9 × 9 km) die tatsächlich bewässerte Fläche
-       berechnen: ausgerüstete Fläche [ha] × Anteil tatsächlich bewässert [%] / 100.
+    1. Je AEI-Pixel (5 Bogenminuten, etwa 9 × 9 km) die für Bewässerung ausgerüstete
+       Fläche [ha] lesen.
     2. Jedes Pixel mit Bewässerung als Quadrat (Polygon) darstellen.
     3. Pixel mit dem Raster verschneiden. Liegt z. B. ein Viertel eines Pixels in einer
        Zelle, bekommt die Zelle ein Viertel seiner Bewässerungsfläche (Annahme: die
@@ -18,19 +18,27 @@ Vorgehen:
 
 Eingaben:
     data/interim/grid/grid_morocco_clear.shp      Raster (EPSG:32629)
-    data/raw/gmia/gmia_v5_aei_ha.asc              GMIA v5: für Bewässerung ausgerüstete Fläche [ha]
-    data/raw/gmia/gmia_v5_aai_pct_aei.asc         GMIA v5: davon tatsächlich bewässert [%]
+    data/raw/aei/AEI_2020_GMIA_base.tif           Global AEI 2020, Szenario GMIA base:
+                                                  für Bewässerung ausgerüstete Fläche [ha]
 
 Ausgaben:
     data/interim/water/irrigated_area_gmia.csv    Spalte ``irrigated_area[ha]``, zeilengleich mit dem Raster
 
 Hinweise:
-    - Quelle: Siebert, S.; Henrich, V.; Frenken, K.; Burke, J. (2013): Global Map of
-      Irrigation Areas version 5. Universität Bonn / FAO, Rom. Datenstand etwa 2005.
-      Neuere Bewässerung (v. a. mit Grundwasser, z. B. Saïss) fehlt.
-    - Summe im Raster etwa 1,43 Mio. ha (Statistik heute 1,5–1,8 Mio. ha). Die absolute
-      Fläche spielt keine Rolle, weil ``water_consumption.py`` auf die nationale
-      Agrarwassermenge skaliert; es zählt nur die räumliche Verteilung.
+    - Quelle: Kebede, E. A.; Mehta, P.; Siebert, S.; Davis, K. F. (2025): Global Area
+      Equipped for Irrigation in the 21st Century (2000– ), v1.0, Zenodo,
+      https://doi.org/10.5281/zenodo.17766364 (CC BY 4.0). Methode: Mehta et al. (2024),
+      Nature Water 2, 254–261, https://doi.org/10.1038/s44221-024-00206-9.
+      Szenario „GMIA base“: Verteilung nach der FAO GMIA als Vorlage und HYDE-Ackerland
+      (beste Schätzung), von den Autoren als beste Schätzung empfohlen.
+    - AEI ist die ausgerüstete, nicht die tatsächlich bewässerte Fläche. Für die Verteilung
+      macht das kaum einen Unterschied (GMIA v5 2005: 98 % der Fläche an derselben Stelle).
+    - Bis 17.11.2026 FAO GMIA v5 (Siebert et al. 2013, Stand etwa 2005, tatsächlich
+      bewässert). AEI 2020 enthält die neuere Bewässerung (v. a. Saïss, Haouz) und trifft
+      Feldparzellen besser (Ouassanouan et al. 2026; Fehlerprotokoll Nr. 31).
+    - Summe im Raster etwa 1,93 Mio. ha. Die absolute Fläche spielt keine Rolle, weil
+      ``water_consumption.py`` auf die nationale Agrarwassermenge skaliert; es zählt nur
+      die räumliche Verteilung.
     - Direkt in VS Code oder aus beliebigem Arbeitsordner starten: ``python irrigation_grid.py``
 """
 
@@ -57,19 +65,11 @@ west, south, east, north = gdf_grid.to_crs('EPSG:4326').total_bounds
 west, south, east, north = west - 0.5, south - 0.5, east + 0.5, north + 0.5
 
 
-def read_gmia(path):
-    """Liest den Marokko-Ausschnitt einer GMIA-Datei. Gibt Werte und Lage des Ausschnitts zurück."""
-    with rasterio.open(path) as src:
-        window = from_bounds(west, south, east, north, src.transform).round_offsets().round_lengths()
-        values = src.read(1, window=window)
-        window_transform = src.window_transform(window)
-    values[values < 0] = 0          # Kein-Wert (-9) als 0 behandeln
-    return values, window_transform
-
-
-equipped_ha, transform = read_gmia('../../data/raw/gmia/gmia_v5_aei_ha.asc')
-irrigated_percent, _ = read_gmia('../../data/raw/gmia/gmia_v5_aai_pct_aei.asc')
-irrigated_ha = equipped_ha * irrigated_percent / 100
+# Schritt 1: Marokko-Ausschnitt der AEI-Karte lesen (0 = keine Bewässerung)
+with rasterio.open('../../data/raw/aei/AEI_2020_GMIA_base.tif') as src:
+    window = from_bounds(west, south, east, north, src.transform).round_offsets().round_lengths()
+    irrigated_ha = src.read(1, window=window)
+    transform = src.window_transform(window)
 
 # Schritt 2: ein Quadrat je Pixel mit Bewässerung
 pixel_size = transform.a            # Pixelbreite in Grad
