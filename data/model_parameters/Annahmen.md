@@ -33,7 +33,7 @@ Offene Fragen zu Quellen und Werten stehen im Fehlerprotokoll (Nummer in der let
 |---|---|---|---|---|---|
 | Wind-Volllaststunden | Kapazitätsfaktor IEC-Klasse III × 8.760 h | `MCA/ki_generiert/wind_flh_grid.py:43` | Global Wind Atlas; IEC III passt zur Referenzturbine V136 | Code | 71 |
 | PV-Ertrag | Global Solar Atlas PVOUT, gerundet, Polygone mit 4er-Nachbarschaft | `MCA/ki_generiert/pv_yield_polygons.py:50` | wie früherer QGIS-Schritt | Code | |
-| Landwirtschaftsfläche | GlobCover-Klassen 11–16, 20–21, 30–32 | `MCA/agriculture.py:51–52` | GlobCover-Legende | Code | 40 (Datenstand 2009) |
+| Landwirtschaftsfläche | GlobCover-Klassen 11–16, 20–21, 30–32 | `MCA/agriculture.py:51–52` | GlobCover-Legende | Code | 40 (Datenstand 2005) |
 | Stadtfläche | GlobCover-Klasse 190 | `MCA/urban_zone.py:49–50` | GlobCover-Legende | Code | |
 | Ländliche Fläche | GlobCover-Klassen 40–185, 200–203, 220, 230 | `MCA/rural_zone.py:50–60` | GlobCover-Legende | Code | 73 (220 Schnee, 230 „No data“ zählen mit) |
 | Industriefläche | OSM `fclass = industrial` | `MCA/industrie.py:34` | OpenStreetMap | Code | |
