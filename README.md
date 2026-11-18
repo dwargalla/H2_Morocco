@@ -144,7 +144,7 @@ Wasser ist das am stärksten gewichtete Kriterium und hat eine eigene Teilkette:
 
 | Skript | Ergebnis | Inhalt |
 |---|---|---|
-| `water_exploitable_sw.py` | `data/interim/water/water_availability_sw.csv` | Oberflächenwasser [Mio. m³/a] je Zelle: Das Dargebot jedes der 9 Einzugsgebiete wird nach `flow_direction_grid` auf die Zellen verteilt. Das sind summierte Fließrichtungs-Codes, keine Fließakkumulation (Fehlerprotokoll Nr. 110, Methode offen). |
+| `water_exploitable_sw.py` | `data/interim/water/water_availability_sw.csv` | Oberflächenwasser [Mio. m³/a] je Zelle: Das Dargebot jedes der 9 Einzugsgebiete wird nach `flow_accumulation_grid` auf die Zellen verteilt, der Summe der Fließakkumulation (MERIT Hydro `upa`) je Zelle. Bis 17.11.2026 waren es summierte Fließrichtungs-Codes (Fehlerprotokoll Nr. 110); die Methode insgesamt ist noch offen (Nr. 113). |
 | `water_exploitable_gw.py` | `data/interim/water/water_availability_gw.csv` | Grundwasser [Mio. m³/a] je Zelle: Das Dargebot je Einzugsgebiet wird flächenanteilig auf die ergiebigen Aquifere (BGS-Atlas) verteilt. |
 | `water_consumption.py` | `data/interim/water/Water_Consumption_{2025,2050}.csv` | heutiger und künftiger Wasserverbrauch [Mrd. m³/a] je Zelle, verteilt nach Sektoranteilen: Landwirtschaft nach Bewässerungsfläche (Global AEI 2020, `ki_generiert/irrigation_grid.py`), Städte nach GlobCover-Klasse 190, Industrie nach OSM |
 | `water_net.py` | `data/interim/mca_criteria/results_water_res_available.csv` | Score 2025 |
@@ -257,7 +257,7 @@ Neue Skripte, die Claude (Claude Code) geschrieben hat, liegen in eigenen Untero
 
 | Ordner | Skripte | Übersicht |
 |---|---|---|
-| `MCA/ki_generiert/` | `flow_direction_grid.py`, `pv_yield_polygons.py`, `wind_flh_grid.py`, `topography_grid.py` (ersetzen frühere QGIS-Schritte), `irrigation_grid.py` (Bewässerungsfläche je Zelle, Nr. 31) | `MCA/ki_generiert/README.md` |
+| `MCA/ki_generiert/` | `flow_accumulation_grid.py`, `pv_yield_polygons.py`, `wind_flh_grid.py`, `topography_grid.py` (ersetzen frühere QGIS-Schritte), `irrigation_grid.py` (Bewässerungsfläche je Zelle, Nr. 31) | `MCA/ki_generiert/README.md` |
 | `Cost_analysis/ki_generiert/` | `01b_flh_re.py` (Volllaststunden der Referenzpunkte), `01c_cell_flh_re.py` (PV/Wind je Zelle) | `Cost_analysis/ki_generiert/README.md` |
 
 **Vorhandene Skripte, die Claude am 05.11.2026 inhaltlich geändert hat** (Diff in Git):
@@ -278,7 +278,7 @@ Neue Skripte, die Claude (Claude Code) geschrieben hat, liegen in eigenen Untero
 
 Vollständig und mit Status in `Fehlerprotokoll_Code.md` (Code) und `Fehlerprotokoll_Paper.md` (Manuskript); die Nummern gelten über beide Dateien. Die wichtigsten im Code:
 
-1. **Oberflächenwasser:** wird nach summierten Fließrichtungs-Codes verteilt statt nach Fließakkumulation (Fehlerprotokoll Nr. 110, 113). Die Methode wird noch abgestimmt; MERIT Hydro `upa` liegt bereit.
+1. **Oberflächenwasser:** wird seit 17.11.2026 nach der Fließakkumulation (MERIT Hydro `upa`) verteilt (Nr. 110). Offen: Fließweg, Verluste, echte Einzugsgebiete (Nr. 113) und die Wassergrößen je Gebiet (Nr. 116).
 2. **Herkunft unbekannt:** Die Küstenlinie stammt aus QGIS ohne erhaltene Quelle, siehe `data/raw/origin_unknown/README.md`.
 3. **Nur 50 von 100 Standorten:** `ki_generiert/01b_flh_re.py` berechnet `flh_re.csv` nur für die ersten 50 Standorte, die Kostenanalyse ordnet Zellen deshalb nur diesen zu (Nr. 2; zurückgestellt, bis die Profile ggf. aus ERA5 neu entstehen).
 4. **Profile und Orte passen nicht sicher zusammen:** Einige renewables.ninja-Profile sind an verschiedenen Orten identisch (Nr. 41).
