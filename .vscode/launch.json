@@ -1,0 +1,18 @@
+{
+    // Startkonfiguration für VS Code: F5 (mit Debugger) oder Strg+F5 (ohne) startet die gerade offene Datei.
+    // Der Pfad wird direkt an Python übergeben, nicht über eine Shell-Zeile; Leerzeichen im Ordnernamen
+    // („Arbeit TH Köln“) sind deshalb kein Problem. Python aus der Projektumgebung .venv.
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Python: Aktuelle Datei (.venv)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${file}",
+            "python": "${workspaceFolder}/.venv/bin/python",
+            "cwd": "${fileDirname}",
+            "console": "integratedTerminal",
+            "justMyCode": true
+        }
+    ]
+}
