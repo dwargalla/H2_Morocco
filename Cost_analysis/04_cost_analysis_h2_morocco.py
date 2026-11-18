@@ -10,7 +10,9 @@ Betrachtet einen 100-MW-PEM-Elektrolyseur. Ablauf:
        (CAPEX, OPEX, Lebensdauer, Zins, Quellen) stehen in
        data/model_parameters/model_parameters.csv.
     3. Jeder Zelle den repräsentativen Standort zuordnen, dessen (FLH_PV,
-       FLH_Wind) ihren eigenen Werten am nächsten liegt.
+       FLH_Wind) ihren eigenen Werten am nächsten liegt. Der Abstand wird in
+       €/MW/a gemessen: Volllaststunden mal LCOE je Technologie (lcoe_pv,
+       lcoe_wind aus model_parameters.csv), je Szenariojahr eigene Zuordnung.
     4. Für jede Bedarfszelle die günstigste Produktionszelle wählen
        (Strom + Elektrolyse + Netz über die Entfernung + Pipeline zum Hafen).
        Übertragungsverluste erhöhen den Strombedarf am Erzeugungsort.
@@ -115,6 +117,9 @@ pv_opex_share_2025,             pv_opex_share_2050             = model_parameter
     # Wind
 wind_capex_2025,                wind_capex_2050                = model_parameters['wind_capex'][[2025, 2050]]                 # [€/MW]
 wind_opex_share_2025,           wind_opex_share_2050           = model_parameters['wind_opex_share'][[2025, 2050]]            # [1/a]
+    # LCOE: Gewichte für die Zuordnung Zelle → Referenzpunkt
+lcoe_pv_2025,                   lcoe_pv_2050                   = model_parameters['lcoe_pv'][[2025, 2050]]                    # [€/MWh]
+lcoe_wind_2025,                 lcoe_wind_2050                 = model_parameters['lcoe_wind'][[2025, 2050]]                  # [€/MWh]
     # Stromübertragung per HGÜ (Danish Energy Agency 2025)
 dc_line_capex_2025,             dc_line_capex_2050             = model_parameters['dc_line_capex'][[2025, 2050]]              # [€/km/MW]
 dc_substation_capex_2025,       dc_substation_capex_2050       = model_parameters['dc_substation_capex'][[2025, 2050]]        # [€/MW] je Leitungsende
@@ -274,18 +279,29 @@ h2_pipeline_annual_cost_2050 = h2_pipeline_annuity_2050 + h2_pipeline_opex_2050 
 df_h2_pipeline_cost_2025 = df_distance_port_km_2025 * h2_pipeline_annual_cost_2025
 df_h2_pipeline_cost_2050 = df_distance_port_km_2050 * h2_pipeline_annual_cost_2050
 
-#Zuweisung der RE Quelle: jede Zelle bekommt den Referenzpunkt mit den ähnlichsten (FLH_PV, FLH_Wind)
+#Zuweisung der RE Quelle: jede Zelle bekommt den Referenzpunkt mit den ähnlichsten (FLH_PV, FLH_Wind).
+#Abstand in €/MW/a: Unterschied der Volllaststunden mal LCOE der Technologie, damit eine Stunde PV
+#und eine Stunde Wind nach ihrem Wert gewichtet werden. Die LCOE sind je Jahr verschieden,
+#deshalb gibt es je Jahr eine eigene Zuordnung.
+ref_flh_pv   = df_ref_points_flh['FLH_PV'].values
+ref_flh_wind = df_ref_points_flh['FLH_Wind'].values
+
+def nearest_ref_point(i, lcoe_pv, lcoe_wind):
+    """Index des Referenzpunkts mit dem kleinsten LCOE-gewichteten FLH-Abstand zu Zelle i."""
+    diff_pv   = (ref_flh_pv   - df_cell_flh.at[i, 'FLH_PV'])   * lcoe_pv     # [€/MW/a]
+    diff_wind = (ref_flh_wind - df_cell_flh.at[i, 'FLH_Wind']) * lcoe_wind   # [€/MW/a]
+    distance  = np.sqrt(diff_pv ** 2 + diff_wind ** 2)
+    return np.argmin(distance)
+
 df_cell_re_2025 = pd.DataFrame()
 df_cell_re_2050 = pd.DataFrame()
-ref_flh = df_ref_points_flh[['FLH_PV', 'FLH_Wind']].values
 for i in range(len(cell_centroids)):
-    cell_flh = df_cell_flh.iloc[i].values
-    flh_distance = np.sqrt(np.sum((ref_flh - cell_flh) ** 2, axis=1))
-    nearest_ref_point = np.argmin(flh_distance)
-    df_cell_re_2025.at[i, 'Cost_re_2025 [EUR/a]'] = gdf_ref_points_2025.at[nearest_ref_point, 'Cost_re_2025 [EUR/a]']
-    df_cell_re_2025.at[i, 'FLH_electrolyzer']     = gdf_ref_points_2025.at[nearest_ref_point, 'FLH_electr']
-    df_cell_re_2050.at[i, 'Cost_re_2050 [EUR/a]'] = gdf_ref_points_2050.at[nearest_ref_point, 'Cost_re_2050 [EUR/a]']
-    df_cell_re_2050.at[i, 'FLH_electrolyzer']     = gdf_ref_points_2050.at[nearest_ref_point, 'FLH_electr']
+    k_2025 = nearest_ref_point(i, lcoe_pv_2025, lcoe_wind_2025)
+    k_2050 = nearest_ref_point(i, lcoe_pv_2050, lcoe_wind_2050)
+    df_cell_re_2025.at[i, 'Cost_re_2025 [EUR/a]'] = gdf_ref_points_2025.at[k_2025, 'Cost_re_2025 [EUR/a]']
+    df_cell_re_2025.at[i, 'FLH_electrolyzer']     = gdf_ref_points_2025.at[k_2025, 'FLH_electr']
+    df_cell_re_2050.at[i, 'Cost_re_2050 [EUR/a]'] = gdf_ref_points_2050.at[k_2050, 'Cost_re_2050 [EUR/a]']
+    df_cell_re_2050.at[i, 'FLH_electrolyzer']     = gdf_ref_points_2050.at[k_2050, 'FLH_electr']
 
 
 ############################################################
