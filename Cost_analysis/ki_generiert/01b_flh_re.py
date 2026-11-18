@@ -3,25 +3,25 @@
 Schritt 1b der Kostenanalyse: Volllaststunden der Referenzpunkte aus den Profilen.
 
 **KI-generiert:** erstellt mit Claude (Claude Code) am 05.11.2026, Übersicht in
-``ki_generiert/README.md``. Gegen den bisherigen Stand geprüft, siehe Hinweise.
+``ki_generiert/README.md``.
 
 Summiert die stündlichen Profile einer 1-kW-Anlage über das Jahr. Das Ergebnis
-sind die Volllaststunden je Standort, für PV und Wind getrennt. Braucht keinen
-API-Zugang und lässt sich deshalb jederzeit neu rechnen, anders als der
-Download in ``01_re_data.py``.
+sind die Volllaststunden je Standort, für PV und Wind getrennt.
 
 Eingaben:
-    data/raw/renewables_ninja/pv_wind_electricity.csv   stündliche Profile, Spalten
-                                                        electricity_{PV,Wind}_i
+    data/interim/re_profiles/era5_pv_wind_electricity.csv   stündliche Profile aus ERA5
+                                                            (00d_era5_convert_to_pv_and_wind_profiles.py),
+                                                            Spalten electricity_{PV,Wind}_i
 
 Ausgaben:
     data/interim/re_profiles/flh_re.csv                 FLH_PV, FLH_Wind für die Standorte 0–49
 
 Hinweise:
-    - Nur die ersten 50 Standorte, wie bisher in ``01_re_data.py``; die CSV enthält
-      zwar 100 Profilpaare, das Kostenmodell ordnet Zellen aber nur diesen 50 zu
-      (siehe README, Abschnitt Kostenanalyse).
-    - Geprüft (05.11.2026): erzeugt ``flh_re.csv`` bitgleich mit dem bisherigen Stand.
+    - Seit 18.11.2026 aus ERA5 statt aus renewables.ninja
+      (``data/raw/renewables_ninja/pv_wind_electricity.csv``). Im Ninja-Altbestand gehören
+      Profile und Orte nicht zusammen (Fehlerprotokoll Nr. 41); die ERA5-Profile sind je
+      Punkt auf den Global Wind Atlas kalibriert, den auch die Zellen nutzen (Nr. 4).
+    - Die 50 Standorte sind die Punkte im Blatt PV_Punkte von ``PV_WIND_50_Punkte.xlsx``.
     - Direkt in VS Code oder aus beliebigem Arbeitsordner starten: ``python 01b_flh_re.py``
 """
 
@@ -37,7 +37,7 @@ import pandas as pd
 
 N_POINTS = 50   # Anzahl der Standorte, die das Kostenmodell nutzt
 
-df_electricity = pd.read_csv('../../data/raw/renewables_ninja/pv_wind_electricity.csv', index_col=0)
+df_electricity = pd.read_csv('../../data/interim/re_profiles/era5_pv_wind_electricity.csv', index_col=0)
 ds_annual_sum = df_electricity.sum()   # kWh je kW installierter Leistung = Volllaststunden
 
 df_flh = pd.DataFrame({

@@ -3,15 +3,16 @@
 Schritt 2 der Kostenanalyse: kostenoptimale Auslegung von PV, Wind und Elektrolyseur je Standort.
 
 Baut mit PyPSA ein Modell aus Strom- und Wasserstoffbus: PV und Wind (Profile
-aus ``pv_wind_electricity.csv``) speisen über einen Elektrolyseur eine feste
+aus ``era5_pv_wind_electricity.csv``) speisen über einen Elektrolyseur eine feste
 jährliche H2-Abgabe. Die Leistungen werden über annualisierte Kosten minimiert.
-Das wird für alle 100 Standorte wiederholt. Alle Annahmen (Wirkungsgrad, Zins,
+Das wird für alle 50 Referenzpunkte wiederholt. Alle Annahmen (Wirkungsgrad, Zins,
 CAPEX, OPEX, Lebensdauer, H2-Menge) kommen aus model_parameters.csv, Werte des
 jeweiligen Szenariojahres; ausgelegt wird für 2025 und 2050 getrennt.
 
 Eingaben:
-    data/model_parameters/model_parameters.csv         Annahmen (über h2morocco.utils)
-    data/raw/renewables_ninja/pv_wind_electricity.csv  aus 01_re_data.py (Download)
+    data/model_parameters/model_parameters.csv              Annahmen (über h2morocco.utils)
+    data/interim/re_profiles/era5_pv_wind_electricity.csv   Stundenprofile aus ERA5
+                                                            (ki_generiert/00d_era5_convert_to_pv_and_wind_profiles.py)
 
 Ausgaben:
     data/interim/re_profiles/FLH_electrolyzer_{2025,2050}.csv   je Standort: FLH_electrolyzer [h/a],
@@ -19,8 +20,12 @@ Ausgaben:
 
 Hinweise:
     - Solver Gurobi (Lizenz nötig, gurobipy 12); HiGHS (highspy) ist installiert und wäre die freie Alternative.
+    - Seit 18.11.2026 ERA5-Profile der 50 Referenzpunkte (Blatt PV_Punkte) statt der 100
+      renewables.ninja-Profile aus ``data/raw/renewables_ninja/pv_wind_electricity.csv``.
+      Im Ninja-Altbestand gehören Profile und Orte nicht zusammen (Fehlerprotokoll Nr. 41);
+      die 50 Wind-Punkte hat 04 ohnehin nie genutzt (Nr. 2).
     - Je Szenariojahr eine eigene Auslegung (seit 05.11.2026; vorher nutzte 2050 die
-      Auslegung von 2025, Fehlerprotokoll Nr. 8). Laufzeit daher etwa 8 Minuten.
+      Auslegung von 2025, Fehlerprotokoll Nr. 8). Laufzeit etwa 4 Minuten.
     - Volllaststunden und Leistungsverhältnisse beziehen sich auf die optimierte
       Elektrolyseurleistung, nicht auf die frei wählbare H2-Abgabe ``negative_gen``
       (Fehlerprotokoll Nr. 17). Bis 05.11.2026 standen PV und Wind in % der H2-Abgabe
@@ -65,7 +70,8 @@ def sizing_parameters(year):
     }
 
 
-df_pv_wind = pd.read_csv('../data/raw/renewables_ninja/pv_wind_electricity.csv')
+df_pv_wind = pd.read_csv('../data/interim/re_profiles/era5_pv_wind_electricity.csv', index_col=0)
+number_of_points = len(df_pv_wind.columns) // 2   # je Punkt eine PV- und eine Windspalte, also 50 Punkte
 
 
 #################
@@ -99,11 +105,11 @@ def build_network(pv_profile, wind_profile, par):
     return network
 
 
-# Je Szenariojahr für jeden der Standorte 0 bis 99 ein eigenes Netzwerk aufbauen und optimieren
+# Je Szenariojahr für jeden Referenzpunkt ein eigenes Netzwerk aufbauen und optimieren
 for year in YEARS:
     par = sizing_parameters(year)
     df_flh_electrolyzer = pd.DataFrame(columns=['FLH_electrolyzer'])
-    for i in range(100):
+    for i in range(number_of_points):
         network = build_network(df_pv_wind[f'electricity_PV_{i}'].values, df_pv_wind[f'electricity_Wind_{i}'].values, par)
         status, condition = network.optimize(solver_name = "gurobi")
         if condition != "optimal":

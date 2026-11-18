@@ -33,9 +33,9 @@ Alle Eingangs- und Zwischendaten von MCA und Kostenanalyse liegen in diesem Ordn
 | `renewables/gsa/PVOUT_Morocco_Complete_Yearly.tif` | Global Solar Atlas v2, PV-Jahresertrag Marokko + Westsahara, 30″; aus `General/04_Recherche/QGIS/` (gleich in Sciebo) | PVOUT [kWh/kWp/a] | nein |
 | `renewables/gwa/{MAR,ESH}_capacity-factor_IEC3.tif` | Global Wind Atlas v3, Kapazitätsfaktor IEC-Klasse III, 250 m, EPSG:4326; `https://globalwindatlas.info/api/gis/country/{MAR,ESH}/capacity-factor_IEC3`, Abruf 05.11.2026. Klasse III ist eine Annahme (passt zur Referenzturbine Vestas V136-3.45), das Paper nennt keine. | Kapazitätsfaktor [–] | nein |
 | `renewables/PV_WIND_50_Punkte.xlsx` | je 50 repräsentative PV- und Wind-Standorte, von Hand gewählt | `Latitude`, `Longitude` | ja |
-| `renewables_ninja/pv_wind_electricity.csv` | renewables.ninja API (https://www.renewables.ninja/api/), Jahr 2019, PV MERRA-2 (35°, Süd, 10 % Verluste) und Wind Vestas V136 3450 in 150 m, je 1 kW; geladen mit `Cost_analysis/01_re_data.py`. **Altbestand:** `01` reproduziert ihn nicht (Fehlerprotokoll Nr. 10), die Zuordnung der Profile zu den Orten ist unklar (Nr. 41). | `electricity_{PV,Wind}_i`, 8760 Zeilen | ja |
+| `renewables_ninja/pv_wind_electricity.csv` | renewables.ninja API (https://www.renewables.ninja/api/), Jahr 2019, PV MERRA-2 (35°, Süd, 10 % Verluste) und Wind Vestas V136 3450 in 150 m, je 1 kW; geladen mit `Cost_analysis/01_re_data.py`. **Altbestand:** `01` reproduziert ihn nicht (Fehlerprotokoll Nr. 10), Profile und Orte sind vertauscht (Nr. 41). **Seit 18.11.2026 von keinem Skript gelesen** (ersetzt durch ERA5, `Cost_analysis/ki_generiert/00b`–`00d`). | `electricity_{PV,Wind}_i`, 8760 Zeilen | ja |
 | `infrastructure/industrial_ports_morocco_{2025,2050}.shp` | von Hand erstellt | – | ja |
-| `era5/era5_morocco_2019_{01..12}.nc` | Copernicus CDS, „ERA5 hourly data on single levels“, 2019, geladen mit `Cost_analysis/00_era5_download.py` (braucht `CDS_API_KEY`). Derzeit von keinem Rechenschritt gelesen, bleibt für eine spätere Profilberechnung. | 10 Variablen | nein |
+| `era5/era5_morocco_2019_{01..12}.nc` | Copernicus CDS, „ERA5 hourly data on single levels“, 2019, geladen mit `Cost_analysis/00_era5_download.py` (braucht `CDS_API_KEY`). Gelesen von `Cost_analysis/ki_generiert/00b_era5_merge_months.py` (seit 18.11.2026 Grundlage der PV- und Windprofile). | 10 Variablen | nein |
 | `origin_unknown/morocco_coast_line.shp` | **Herkunft unbekannt:** QGIS-Ergebnis aus dem Masterprojekt (Sciebo), das Paper nennt keine Quelle. Details in `origin_unknown/README.md`. | – | nein |
 
 ## interim/
@@ -54,9 +54,12 @@ Alle Eingangs- und Zwischendaten von MCA und Kostenanalyse liegen in diesem Ordn
 | `water/Water_Consumption_{2025,2050}.csv` | `MCA/water_consumption.py` | Stadt (GlobCover), Bewässerung (Global AEI 2020), Industrie (OSM) |
 | `water/cwb.shp`, `water/water_availability_{sw,gw}_2050.csv` | `MCA/water_forecast.py` | Klimadaten 2050 |
 | `mca_criteria/results_*.csv` (14) | MCA-Kriterienskripte | Eingabe für `MCA/mca_maps.py` |
-| `re_profiles/flh_re.csv` | `Cost_analysis/ki_generiert/01b_flh_re.py` | `raw/renewables_ninja/pv_wind_electricity.csv` |
+| `era5/era5_morocco.nc` | `Cost_analysis/ki_generiert/00b_era5_merge_months.py` | `raw/era5/`, alle Monate in einer Datei (2019: 8.760 Stunden, 10 Variablen) |
+| `re_profiles/era5_reference_points.nc` | `Cost_analysis/ki_generiert/00c_era5_sample_reference_points.py` | `era5/era5_morocco.nc` an den 50 Referenzpunkten (bilinear), mit Punkt-ID |
+| `re_profiles/era5_pv_wind_electricity.csv`, `re_profiles/era5_reference_points_summary.csv` | `Cost_analysis/ki_generiert/00d_era5_convert_to_pv_and_wind_profiles.py` | stündliche PV- und Windprofile je 1 kW; Wind auf `layers/Wind_pot_morocco_FLH.shp` kalibriert |
+| `re_profiles/flh_re.csv` | `Cost_analysis/ki_generiert/01b_flh_re.py` | `re_profiles/era5_pv_wind_electricity.csv` (bis 18.11.2026 `raw/renewables_ninja/pv_wind_electricity.csv`) |
 | `re_profiles/cell_flh_re.csv` | `Cost_analysis/ki_generiert/01c_cell_flh_re.py` | PV- und Wind-Kriterium der MCA (`mca_criteria/results_{pv_yeald,wind_flh}.csv`) |
-| `re_profiles/FLH_electrolyzer_{2025,2050}.csv` | `Cost_analysis/02_FLH_el.py` (Gurobi) | Profile; Auslegung je Szenariojahr |
+| `re_profiles/FLH_electrolyzer_{2025,2050}.csv` | `Cost_analysis/02_FLH_el.py` (Gurobi) | ERA5-Profile der 50 Referenzpunkte; Auslegung je Szenariojahr |
 | `re_profiles/data_re_flh_electrolyzer_{2025,2050}.shp` | `Cost_analysis/03_assignment_re_data.py` | `FLH_electrolyzer_{2025,2050}.csv` + Standorte |
 
 `layers/` enthält aufbereitete räumliche Layer. Bis 05.11.2026 hieß der Ordner `qgis/`, weil die Dateien früher in QGIS entstanden.

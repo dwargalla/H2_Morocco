@@ -54,7 +54,7 @@ H2_Morocco/
 │   └── old/                  veraltete Skripte
 ├── Cost_analysis/            nur Code
 │   ├── 00_…05_*.py           Pipeline der Kostenanalyse (siehe unten)
-│   ├── ki_generiert/         von Claude geschriebene Skripte (01b_flh_re.py, 01c_cell_flh_re.py)
+│   ├── ki_generiert/         von Claude geschriebene Skripte (00b–00d ERA5-Profile, 01b_flh_re.py, 01c_cell_flh_re.py)
 │   └── 01_old/               veraltete Skripte
 ├── Fehlerprotokoll_Code.md   bekannte Fehler in Code, Daten und Annahmen (lokal, nicht im Repo)
 ├── Fehlerprotokoll_Paper.md  offene Punkte im Manuskript: Text, Tabellen, Literatur (lokal)
@@ -209,11 +209,14 @@ Alle Kostenannahmen (CAPEX, OPEX, Lebensdauer, Zinssatz 8 %) stehen mit Quellena
 
 | Schritt | Skript | Eingabe | Ausgabe |
 |---|---|---|---|
-| 0 | `00_era5_download.py` | – | stündliche ERA5-Wetterdaten → `data/raw/era5/` (CDS-Key; derzeit von keinem Schritt genutzt) |
-| 1 | `01_re_data.py` | `data/raw/renewables/PV_WIND_50_Punkte.xlsx` (je 50 PV- und Wind-Standorte) | Download der stündlichen PV/Wind-Profile 2019 von renewables.ninja → `data/raw/renewables_ninja/pv_wind_electricity.csv` (API-Token; reproduziert den vorhandenen Bestand nicht, Fehlerprotokoll Nr. 10) |
-| 1b | `ki_generiert/01b_flh_re.py` | Profile | Volllaststunden je Standort (Jahressumme der Profile) → `data/interim/re_profiles/flh_re.csv` |
+| 0 | `00_era5_download.py` | – | stündliche ERA5-Wetterdaten → `data/raw/era5/` (CDS-Key; nicht in `main.ipynb`, Download dauert Stunden) |
+| 0b | `ki_generiert/00b_era5_merge_months.py` | `data/raw/era5/` | alle Monate in eine Datei → `data/interim/era5/era5_morocco.nc` |
+| 0c | `ki_generiert/00c_era5_sample_reference_points.py` | ERA5, `PV_WIND_50_Punkte.xlsx` (Blatt `PV_Punkte`) | ERA5 an den 50 Referenzpunkten → `data/interim/re_profiles/era5_reference_points.nc` |
+| 0d | `ki_generiert/00d_era5_convert_to_pv_and_wind_profiles.py` | ERA5 der Punkte, Wind-Volllaststunden je Zelle (Global Wind Atlas) | stündliche PV- und Windprofile je 1 kW → `data/interim/re_profiles/era5_pv_wind_electricity.csv`; Wind 100 m, Rotor 136 m (IEC III), Parkkurve, auf den Atlaswert der Zelle kalibriert |
+| 1 | `01_re_data.py` | `data/raw/renewables/PV_WIND_50_Punkte.xlsx` | Download von renewables.ninja-Profilen → `data/raw/renewables_ninja/`. **Seit 18.11.2026 nicht mehr genutzt** (Profile und Orte vertauscht, Fehlerprotokoll Nr. 41) |
+| 1b | `ki_generiert/01b_flh_re.py` | ERA5-Profile | Volllaststunden je Standort (Jahressumme der Profile) → `data/interim/re_profiles/flh_re.csv` |
 | 1c | `ki_generiert/01c_cell_flh_re.py` | PV- und Wind-Kriterium der MCA | PV-Ertrag und Wind-Volllaststunden je Zelle → `data/interim/re_profiles/cell_flh_re.csv` |
-| 2 | `02_FLH_el.py` | Profile | PyPSA-Optimierung je Standort und Szenariojahr: kostenoptimaler Mix aus PV, Wind und Elektrolyseur → `data/interim/re_profiles/FLH_electrolyzer_{2025,2050}.csv` (Volllaststunden Elektrolyseur, PV und Wind in MW je MW Elektrolyseur) |
+| 2 | `02_FLH_el.py` | ERA5-Profile | PyPSA-Optimierung je Referenzpunkt (50) und Szenariojahr: kostenoptimaler Mix aus PV, Wind und Elektrolyseur → `data/interim/re_profiles/FLH_electrolyzer_{2025,2050}.csv` (Volllaststunden Elektrolyseur, PV und Wind in MW je MW Elektrolyseur) |
 | 3 | `03_assignment_re_data.py` | `FLH_electrolyzer_{2025,2050}.csv` + Koordinaten | `data/interim/re_profiles/data_re_flh_electrolyzer_{2025,2050}.shp` |
 | 4 | `04_cost_analysis_h2_morocco.py` | Raster, Häfen, Referenzpunkte, Wasserverfügbarkeit | neuer Laufordner `results/runs/<Datum>_<Uhrzeit>_<Commit>_cost/` mit `results_cost_{2025,2050}.csv` (alle Kostenbestandteile je Zelle), Parametern und Codestand |
 | 5 | `05_results_cost.py` | letzter Laufordner | Kostenkarten und Balkendiagramme in `<Laufordner>/figures/`, `results_cost_morocco_2025_2050.csv` |
@@ -258,7 +261,7 @@ Neue Skripte, die Claude (Claude Code) geschrieben hat, liegen in eigenen Untero
 | Ordner | Skripte | Übersicht |
 |---|---|---|
 | `MCA/ki_generiert/` | `flow_accumulation_grid.py`, `pv_yield_polygons.py`, `wind_flh_grid.py`, `topography_grid.py` (ersetzen frühere QGIS-Schritte), `irrigation_grid.py` (Bewässerungsfläche je Zelle, Nr. 31) | `MCA/ki_generiert/README.md` |
-| `Cost_analysis/ki_generiert/` | `01b_flh_re.py` (Volllaststunden der Referenzpunkte), `01c_cell_flh_re.py` (PV/Wind je Zelle) | `Cost_analysis/ki_generiert/README.md` |
+| `Cost_analysis/ki_generiert/` | `00b_era5_merge_months.py`, `00c_era5_sample_reference_points.py`, `00d_era5_convert_to_pv_and_wind_profiles.py` (ERA5-Profile), `01b_flh_re.py` (Volllaststunden der Referenzpunkte), `01c_cell_flh_re.py` (PV/Wind je Zelle) | `Cost_analysis/ki_generiert/README.md` |
 
 **Vorhandene Skripte, die Claude am 05.11.2026 inhaltlich geändert hat** (Diff in Git):
 - `MCA/Grid_morocco/grid_morocco.py`: schreibt zusätzlich `grid_morocco_clear.shp` (Zuschnitt auf die Landesgrenze)
@@ -280,6 +283,6 @@ Vollständig und mit Status in `Fehlerprotokoll_Code.md` (Code) und `Fehlerproto
 
 1. **Oberflächenwasser:** wird seit 17.11.2026 nach der Fließakkumulation (MERIT Hydro `upa`) verteilt (Nr. 110). Offen: Fließweg, Verluste, echte Einzugsgebiete (Nr. 113) und die Wassergrößen je Gebiet (Nr. 116).
 2. **Herkunft unbekannt:** Die Küstenlinie stammt aus QGIS ohne erhaltene Quelle, siehe `data/raw/origin_unknown/README.md`.
-3. **Nur 50 von 100 Standorten:** `ki_generiert/01b_flh_re.py` berechnet `flh_re.csv` nur für die ersten 50 Standorte, die Kostenanalyse ordnet Zellen deshalb nur diesen zu (Nr. 2; zurückgestellt, bis die Profile ggf. aus ERA5 neu entstehen).
-4. **Profile und Orte passen nicht sicher zusammen:** Einige renewables.ninja-Profile sind an verschiedenen Orten identisch (Nr. 41).
+3. **Windprofile ohne Parkverluste:** Die ERA5-Windprofile sind auf die Brutto-Kapazitätsfaktoren des Global Wind Atlas kalibriert, PV enthält 10 % Verluste (Nr. 117).
+4. **Ein Wetterjahr:** Die Profile beruhen nur auf 2019 (Nr. 7).
 5. **Blockierende Fenster:** Kartenskripte rufen `plt.show()` auf und blockieren ohne grafische Oberfläche; `main.ipynb` setzt deshalb `MPLBACKEND=Agg`.

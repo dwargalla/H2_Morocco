@@ -3,18 +3,20 @@
 Schritt 3 der Kostenanalyse: Standortkoordinaten an die PyPSA-Ergebnisse anhängen.
 
 Verknüpft die Zeilen von ``FLH_electrolyzer_{2025,2050}.csv`` positionell mit den
-Koordinaten (Zeilen 0–49: PV-Punkte, 50–99: Wind-Punkte) und speichert sie als
-Punkt-Shapefile (EPSG:4326).
+Koordinaten der 50 Referenzpunkte (Zeilen 0–49 = Blatt PV_Punkte) und speichert sie
+als Punkt-Shapefile (EPSG:4326).
 
 Eingaben:
     data/interim/re_profiles/FLH_electrolyzer_{2025,2050}.csv   aus 02_FLH_el.py
-    data/raw/renewables/PV_WIND_50_Punkte.xlsx    Blätter PV_Punkte und Wind_Punkte
+    data/raw/renewables/PV_WIND_50_Punkte.xlsx    Blatt PV_Punkte
 
 Ausgaben:
     data/interim/re_profiles/data_re_flh_electrolyzer_{2025,2050}.shp   (Shapefile kürzt Spaltennamen auf 10 Zeichen,
                                          z. B. FLH_electr)
 
 Hinweise:
+    - Bis 18.11.2026 waren es 100 Zeilen (50 PV- und 50 Wind-Punkte aus renewables.ninja).
+      Seit der Umstellung auf ERA5 rechnet 02 nur die 50 Punkte, die 04 auch nutzt.
     - Direkt in VS Code oder aus beliebigem Arbeitsordner starten: ``python 03_assignment_re_data.py``
 """
 
@@ -30,9 +32,7 @@ import pandas as pd
 import geopandas as gpd
 from shapely.geometry import Point
 
-df_coordinates_pv = pd.read_excel('../data/raw/renewables/PV_WIND_50_Punkte.xlsx', sheet_name='PV_Punkte')
-df_coordinates_wind = pd.read_excel('../data/raw/renewables/PV_WIND_50_Punkte.xlsx', sheet_name='Wind_Punkte')
-df_coordinates = pd.concat([df_coordinates_pv, df_coordinates_wind], ignore_index=True)
+df_coordinates = pd.read_excel('../data/raw/renewables/PV_WIND_50_Punkte.xlsx', sheet_name='PV_Punkte')
 geometry = [Point(xy) for xy in zip(df_coordinates['Longitude'], df_coordinates['Latitude'])]
 
 for year in [2025, 2050]:
