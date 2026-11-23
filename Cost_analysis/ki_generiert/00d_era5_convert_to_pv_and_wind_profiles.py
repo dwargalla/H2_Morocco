@@ -87,6 +87,7 @@ PV_TILT = 35                     # Modulneigung [°]
 PV_AZIMUTH = 180                 # Ausrichtung [°], 180 = Süden
 PV_SYSTEM_LOSSES = 0.10          # Systemverluste [-]
 PV_TEMPERATURE_COEFFICIENT = -0.004   # Leistungsverlust je °C über 25 °C [1/°C]
+TOLERANCE_FULL_LOAD_HOURS = 0.01      # Kalibrierung endet, sobald die Abweichung zum Atlas kleiner ist [h]
 
 era5 = xr.open_dataset(points_file)
 number_of_points = era5.sizes['point']
@@ -145,14 +146,24 @@ for point in range(number_of_points):
         trial_full_load_hours.append(wind_capacity_factor(speed * factor).sum())
     highest_useful_factor = trial_factors[int(np.argmax(trial_full_load_hours))]
 
-    # Dann zwischen 0,3 und diesem Faktor den passenden Wert suchen (Intervall halbieren)
+    # Der Atlaswert muss zwischen kleinstem Faktor und bestem Faktor liegen, sonst findet die
+    # Suche keinen passenden Wert
+    if not trial_full_load_hours[0] <= target <= max(trial_full_load_hours):
+        raise SystemExit(f'Punkt {point}: Atlaswert {target:.0f} h ist mit der Parkkurve nicht erreichbar '
+                         f'({trial_full_load_hours[0]:.0f}–{max(trial_full_load_hours):.0f} h möglich).')
+
+    # Dann zwischen 0,3 und diesem Faktor den passenden Wert suchen (Intervall halbieren),
+    # bis die Volllaststunden höchstens TOLERANCE_FULL_LOAD_HOURS vom Atlaswert abweichen
     lower, upper = 0.3, highest_useful_factor
-    for step in range(60):
-        middle = (lower + upper) / 2
-        if wind_capacity_factor(speed * middle).sum() < target:
+    middle = (lower + upper) / 2
+    full_load_hours = wind_capacity_factor(speed * middle).sum()
+    while abs(full_load_hours - target) > TOLERANCE_FULL_LOAD_HOURS:
+        if full_load_hours < target:
             lower = middle
         else:
             upper = middle
+        middle = (lower + upper) / 2
+        full_load_hours = wind_capacity_factor(speed * middle).sum()
 
     calibration_factors[point] = middle
     wind_profiles[:, point] = wind_capacity_factor(speed * middle)
