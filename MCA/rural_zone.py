@@ -2,7 +2,7 @@
 
 MCA-Kriterium ländliche Fläche: Anteil Wald/Busch/Grasland/Brache je Zelle für 2025 und 2050.
 
-Wählt die GlobCover-Klassen 40–185 und 200–230 und berechnet je Zelle den
+Wählt die GlobCover-Klassen 40–185 und 200–203 und berechnet je Zelle den
 Flächenanteil (0–1) für die heutige und die fortgeschriebene Landnutzung.
 
 Eingaben:
@@ -16,8 +16,8 @@ Ausgaben:
     data/interim/mca_criteria/results_rural_2050.csv   2050
 
 Hinweise:
-    - Die Klassenliste enthält auch 230 (No Data), was als positive Fläche zählt
-      (Korrekturplan F-20).
+    - 220 (Schnee und Eis) und 230 (No Data) sind nicht in der Liste (Fehlerprotokoll Nr. 73).
+      Beide Klassen kommen in Marokko und der Westsahara nicht vor, das Ergebnis ändert sich nicht.
     - Direkt in VS Code oder aus beliebigem Arbeitsordner starten: ``python rural_zone.py``
 """
 
@@ -49,13 +49,13 @@ gdf_landuse_concat      = gpd.GeoDataFrame(pd.concat([gdf_landuse_mar, gdf_landu
     # Same source, but for future landuse (from forecast_landuse.py)
 gdf_landuse_concat_2050      = gpd.read_file('../data/interim/landuse/morocco_landuse_2050.shp')    #Landuse 2050
 
-gdf_landuse_rural       = gdf_landuse_concat[gdf_landuse_concat['GRIDCODE'].isin([200, 201, 202, 203, 220, 230, 
+gdf_landuse_rural       = gdf_landuse_concat[gdf_landuse_concat['GRIDCODE'].isin([200, 201, 202, 203, 
                                                                                   40, 41,42,50,60,70,90,91,92,
                                                                                   100,101,110,120,130,131,134,
                                                                                   140,141,150,151,152,160,161,
                                                                                   162,170,180,181,185])]
 
-gdf_landuse_rural_2050       = gdf_landuse_concat_2050[gdf_landuse_concat_2050['GRIDCODE'].isin([200, 201, 202, 203, 220, 230, 
+gdf_landuse_rural_2050       = gdf_landuse_concat_2050[gdf_landuse_concat_2050['GRIDCODE'].isin([200, 201, 202, 203, 
                                                                                   40, 41,42,50,60,70,90,91,92,
                                                                                   100,101,110,120,130,131,134,
                                                                                   140,141,150,151,152,160,161,

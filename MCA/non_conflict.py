@@ -17,9 +17,9 @@ Ausgaben:
     (zusätzlich eine Kontrollkarte per ``gdf.plot``, wird nicht gespeichert)
 
 Hinweise:
-    - Der Indikator ist ein Abstandsverhältnis, keine Distanz (Korrekturplan F-15);
-      die Rangskalierung hat einen Off-by-one-Fehler, der einen negativen Wert
-      erzeugt (F-16).
+    - Der Indikator ist ein Abstandsverhältnis, keine Distanz (Korrekturplan F-15).
+    - Rangskala: ``rank()`` liefert 1..n, ein einziges −1 macht daraus 0..n−1. Bis 24.11.2026
+      wurde zweimal 1 abgezogen, das Minimum lag bei −0,05 statt 0 (Fehlerprotokoll Nr. 72).
     - Direkt in VS Code oder aus beliebigem Arbeitsordner starten: ``python non_conflict.py``
 """
 
@@ -53,7 +53,7 @@ ds_ratio_distance.loc[ds_ratio_distance == np.inf] = 100
 kriterium = (ds_ratio_distance > 0) & (ds_ratio_distance < 100) | (ds_ratio_distance > 100)
 
 ds_ranks = ds_ratio_distance.loc[kriterium].rank().astype(int)-1
-ds_ranks = (ds_ranks - 1) / (len(ds_ranks) - 1) * 100
+ds_ranks = ds_ranks / (len(ds_ranks) - 1) * 100
 ds_ratio_distance.loc[kriterium] = ds_ranks
 ds_ratio_distance.to_csv('../data/interim/mca_criteria/results_non_conflict_areas.csv', index=False)
 

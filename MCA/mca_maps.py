@@ -5,7 +5,9 @@ MCA-Endergebnis: gewichteter Eignungs-Score 2025 und 2050 plus Karten.
 Liest alle Kriterien-CSVs aus ``data/interim/mca_criteria/``, skaliert sie auf 0–100
 (Landwirtschaft und Stadt invertiert; Wasser und Nicht-Konflikt sind bereits
 skaliert), gewichtet sie mit den Gewichten aus ``data/model_parameters/mca_weights.csv`` und multipliziert die
-Summe mit der No-Go-Maske. Für 2050 ändern sich nur Landnutzung und Wasser.
+Summe mit der No-Go-Maske. Minimum und Maximum der Skalierung kommen nur aus den zulässigen
+Zellen, nicht aus den No-Go-Zellen (seit 24.11.2026, Fehlerprotokoll Nr. 74).
+Für 2050 ändern sich nur Landnutzung und Wasser.
 
 Eingaben:
     data/interim/grid/grid_morocco_clear.shp
@@ -48,14 +50,18 @@ from dotenv import load_dotenv
 from h2morocco.utils import read_mca_weights
 
 # Min-Max_scale-funtion
-def min_max_scale(df):
-    """Skaliert jede Spalte linear auf 0–1 (Minimum → 0, Maximum → 1)."""
-    return (df - df.min())/(df.max()-df.min())
+# Minimum und Maximum kommen nur aus den zulässigen Zellen (allowed = True). No-Go-Zellen
+# bestimmen die Skala also nicht mit (Fehlerprotokoll Nr. 74). Ihr Wert kann außerhalb
+# von 0–1 liegen, wird aber später mit der No-Go-Maske ohnehin auf 0 gesetzt.
+def min_max_scale(df, allowed):
+    """Skaliert jede Spalte linear auf 0–1 (Minimum → 0, Maximum → 1 der zulässigen Zellen)."""
+    low = df[allowed].min()
+    high = df[allowed].max()
+    return (df - low)/(high - low)
 
-def inverted_min_max_scale(df):
-    """Skaliert jede Spalte invertiert auf 0–1 (Maximum → 0, Minimum → 1)."""
-    df = -df
-    return (df - df.min())/(df.max()-df.min())
+def inverted_min_max_scale(df, allowed):
+    """Skaliert jede Spalte invertiert auf 0–1 (Maximum → 0, Minimum → 1 der zulässigen Zellen)."""
+    return min_max_scale(-df, allowed)
 
 # Grid morocco
 gdf_morocco_boundary    = gpd.read_file('../data/raw/boundaries/morocco_Morocco_Country_Boundary.shp').to_crs("EPSG:32629")
@@ -88,34 +94,34 @@ df_water_2050 = pd.read_csv('../data/interim/mca_criteria/results_water_res_avai
 
 # Scale results.
 # Water and non conflict already scored
+allowed = df_nogo_zones['NoGo'] == 1     # zulässige Zellen, nur sie bestimmen Minimum und Maximum
 
     # PV Yeald. If high, then high score
-df_pv_yeald = min_max_scale(df_pv_yeald)*100
+df_pv_yeald = min_max_scale(df_pv_yeald, allowed)*100
 
     # Wind flh. If high, then high score
-df_wind_flh = min_max_scale(df_wind_flh)*100
+df_wind_flh = min_max_scale(df_wind_flh, allowed)*100
 
     # Accessibility. If high, then high score
-df_accessibility -= df_accessibility.min()
-df_accessibility = df_accessibility/(df_accessibility.max()-df_accessibility.min())
+df_accessibility = min_max_scale(df_accessibility, allowed)
 df_accessibility = df_accessibility*100*pd.Series(dict_weights_roads)    # weight per road class, matched by column name
 
 ds_accessibility_sum = df_accessibility.sum(axis=1).astype(float)
 
     # Agriculture, area share of agricultural land. If high, then low score
-df_agriculture = inverted_min_max_scale(df_agriculture)*100
-df_agriculture_2050 = inverted_min_max_scale(df_agriculture_2050)*100
+df_agriculture = inverted_min_max_scale(df_agriculture, allowed)*100
+df_agriculture_2050 = inverted_min_max_scale(df_agriculture_2050, allowed)*100
 
     # Urban areas, area share of urban land. If high, then low score
-df_urban = inverted_min_max_scale(df_urban)*100
-df_urban_2050 = inverted_min_max_scale(df_urban_2050)*100
+df_urban = inverted_min_max_scale(df_urban, allowed)*100
+df_urban_2050 = inverted_min_max_scale(df_urban_2050, allowed)*100
 
     # Industrie, area share of industrial land. If high, then high score
-df_industrie = min_max_scale(df_industrie)*100
+df_industrie = min_max_scale(df_industrie, allowed)*100
 
     # Rural areas, area share of rural land. If high, then high score
-df_rural = min_max_scale(df_rural)*100
-df_rural_2050 = min_max_scale(df_rural_2050)*100
+df_rural = min_max_scale(df_rural, allowed)*100
+df_rural_2050 = min_max_scale(df_rural_2050, allowed)*100
 
 # Results 2025
 dict_results = {'avg_pv_yeald': df_pv_yeald.values.flatten(), 
@@ -167,7 +173,7 @@ if not os.getenv('CARTO_API_KEY'):
 basemap = cx.providers.CartoDB.Positron(apikey=os.getenv('CARTO_API_KEY'))
 
 theme_rating = 'jet_r'
-theme_diff   = 'OrRd_r'
+theme_diff   = 'RdBu'      # rot = schlechter, blau = besser, weiß = keine Änderung
 
 # Map MCA 2025
 fig, ax = plt.subplots(figsize=(15, 10))
@@ -201,12 +207,18 @@ plt.show()
 gdf_mca_morocco_diff = gpd.GeoDataFrame(geometry=gdf_mca_morocco_2025.geometry, crs = gdf_mca_morocco_2025.crs,
                                                data = gdf_mca_morocco_2050['Hydrogen_potential'] - gdf_mca_morocco_2025['Hydrogen_potential'])
 
-gdf_mca_morocco_diff['alpha'] = np.where(gdf_mca_morocco_diff['Hydrogen_potential'] == 0, 0, 1)
+# No-Go-Zellen ausblenden; zulässige Zellen ohne Änderung bleiben sichtbar (weiß bei 0)
+gdf_mca_morocco_diff['alpha'] = np.where(df_nogo_zones['NoGo'] == 0, 0, 1)
+# Symmetrische Skala um 0, damit Zellen mit positiver Änderung nicht abgeschnitten werden
+# (bis 24.11.2026 vmax = 0, Fehlerprotokoll Nr. 84)
+max_change = gdf_mca_morocco_diff['Hydrogen_potential'].abs().max()
+print(f"MCA-Änderung 2050 − 2025: min {gdf_mca_morocco_diff['Hydrogen_potential'].min():.2f}, "
+      f"max {gdf_mca_morocco_diff['Hydrogen_potential'].max():.2f} Punkte (in die Bildunterschrift)")
 
 # Map MCA diff
 fig, ax = plt.subplots(figsize=(15, 10))
 gdf_morocco_boundary.plot(ax=ax, edgecolor='black', facecolor="none", linewidth=1)
-gdf_mca_morocco_diff.plot(ax=ax,vmax = 0, cmap = theme_diff, column= 'Hydrogen_potential', legend=True, alpha=gdf_mca_morocco_diff['alpha'],
+gdf_mca_morocco_diff.plot(ax=ax, vmin=-max_change, vmax=max_change, cmap=theme_diff, column= 'Hydrogen_potential', legend=True, alpha=gdf_mca_morocco_diff['alpha'],
                           legend_kwds={"label": "Relativ change in hydrogen potential", "orientation": "vertical"})
 cx.add_basemap(ax, crs=gdf_mca_morocco_2025.crs, source=basemap)
 plt.axis('off')
