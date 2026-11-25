@@ -18,12 +18,16 @@ Vorgehen Wind:
     3. Kalibrierung auf den Global Wind Atlas: Die Windgeschwindigkeit jeder Stunde wird
        mit einem festen Faktor je Punkt multipliziert, so dass die Volllaststunden des
        Jahres dem Atlaswert der Rasterzelle entsprechen, in der der Punkt liegt.
+    4. Parkverluste: Der Atlas liefert Bruttowerte einer einzelnen Turbine. Das kalibrierte
+       Profil wird mit (1 − wind_park_losses) aus model_parameters.csv multipliziert
+       (15 %, Lee & Fields 2021; seit 25.11.2026, Fehlerprotokoll Nr. 117).
 
 Vorgehen PV:
     1. Globalstrahlung aus ERA5 (ssrd) in W/m².
     2. Aufteilung in direkte und diffuse Strahlung und Umrechnung auf ein Modul mit
        35° Neigung nach Süden (pvlib).
-    3. Modulleistung mit Temperatureinfluss (Lufttemperatur t2m), minus 10 % Systemverluste.
+    3. Modulleistung mit Temperatureinfluss (Lufttemperatur t2m), minus Systemverluste
+       (pv_system_losses aus model_parameters.csv, 10 %).
 
 Eingaben:
     data/interim/re_profiles/era5_reference_points.nc   aus 00c_era5_sample_reference_points.py
@@ -48,8 +52,8 @@ Hinweise:
       Standardabweichung 0,6 + 0,2 · Windgeschwindigkeit. Der Windatlas rechnet mit einer
       einzelnen Turbine; die Jahressumme gleicht die Kalibrierung an, die Glättung bestimmt
       nur, wie sich die Leistung über die Stunden verteilt.
-    - Die Einstellungen (Nabenhöhe, Turbine, Neigung, Verluste) stehen als Konstanten oben im
-      Skript; sie sind noch nicht in model_parameters.csv.
+    - Die Verluste (PV und Wind) kommen aus model_parameters.csv; die übrigen Einstellungen
+      (Nabenhöhe, Turbine, Neigung) stehen als Konstanten oben im Skript.
     - Direkt in VS Code oder aus beliebigem Arbeitsordner starten:
       ``python 00d_era5_convert_to_pv_and_wind_profiles.py``
 """
@@ -72,6 +76,8 @@ import xarray as xr
 from windpowerlib import WindTurbine
 from windpowerlib.power_curves import smooth_power_curve
 
+from h2morocco.utils import read_model_parameters
+
 points_file = Path('../../data/interim/re_profiles/era5_reference_points.nc')
 wind_atlas_file = Path('../../data/interim/layers/Wind_pot_morocco_FLH.shp')
 profiles_file = Path('../../data/interim/re_profiles/era5_pv_wind_electricity.csv')
@@ -85,7 +91,9 @@ REFERENCE_TURBINE = 'V126/3450'  # Kurve aus windpowerlib, gleiche Nennleistung,
 REFERENCE_ROTOR_DIAMETER = 126   # [m]
 PV_TILT = 35                     # Modulneigung [°]
 PV_AZIMUTH = 180                 # Ausrichtung [°], 180 = Süden
-PV_SYSTEM_LOSSES = 0.10          # Systemverluste [-]
+model_parameters = read_model_parameters()
+PV_SYSTEM_LOSSES = model_parameters['pv_system_losses', 2025]    # Systemverluste PV [-]
+WIND_PARK_LOSSES = model_parameters['wind_park_losses', 2025]    # Parkverluste Wind [-], Atlas ist brutto
 PV_TEMPERATURE_COEFFICIENT = -0.004   # Leistungsverlust je °C über 25 °C [1/°C]
 TOLERANCE_FULL_LOAD_HOURS = 0.01      # Kalibrierung endet, sobald die Abweichung zum Atlas kleiner ist [h]
 
@@ -169,6 +177,11 @@ for point in range(number_of_points):
     wind_profiles[:, point] = wind_capacity_factor(speed * middle)
 
 wind_full_load_hours_uncalibrated = wind_capacity_factor(wind_speed_hub).sum(axis=0)
+wind_full_load_hours_gross = wind_profiles.sum(axis=0)    # = Atlaswert, noch ohne Parkverluste
+
+# Schritt 4: Parkverluste. Der Atlas rechnet brutto (eine Turbine, ohne Abschattung, Ausfälle,
+# elektrische Verluste); jede Stunde wird deshalb um denselben Anteil gekürzt.
+wind_profiles = wind_profiles * (1 - WIND_PARK_LOSSES)
 
 
 # ---------------------------------------------------------------------------
@@ -219,16 +232,17 @@ summary = pd.DataFrame({
     'FLH_PV': pv_profiles.sum(axis=0),
     'FLH_Wind_uncalibrated': wind_full_load_hours_uncalibrated,
     'FLH_Wind_atlas_cell': atlas_full_load_hours,
+    'FLH_Wind_gross': wind_full_load_hours_gross,
     'FLH_Wind': wind_profiles.sum(axis=0),
     'wind_speed_factor': calibration_factors,
 })
 summary.to_csv(summary_file, index=False)
 era5.close()
 
-largest_gap = np.abs(summary['FLH_Wind'] - summary['FLH_Wind_atlas_cell']).max()
+largest_gap = np.abs(summary['FLH_Wind_gross'] - summary['FLH_Wind_atlas_cell']).max()
 print(f'PV: Volllaststunden {summary["FLH_PV"].min():.0f}–{summary["FLH_PV"].max():.0f} h')
-print(f'Wind: Volllaststunden {summary["FLH_Wind"].min():.0f}–{summary["FLH_Wind"].max():.0f} h, '
-      f'größte Abweichung zum Atlas {largest_gap:.0f} h')
+print(f'Wind: Volllaststunden netto {summary["FLH_Wind"].min():.0f}–{summary["FLH_Wind"].max():.0f} h '
+      f'(Parkverluste {WIND_PARK_LOSSES:.0%}), größte Abweichung brutto zum Atlas {largest_gap:.0f} h')
 print(f'Kalibrierfaktor Windgeschwindigkeit: Median {np.median(calibration_factors):.2f}, '
       f'Spanne {calibration_factors.min():.2f}–{calibration_factors.max():.2f}')
 print(f'Gespeichert: {profiles_file.resolve()}')

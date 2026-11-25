@@ -26,8 +26,10 @@ Hinweise:
     - Die alte QGIS-Datei (bis 05.11.2026 in ``data/raw/origin_unknown/``, Original in Sciebo) hatte bei PV dieselben
       Werte wie die MCA (99,8 % der Zellen), als zweite Spalte aber ``FLH_el``, eine
       Umrechnung unbekannter Herkunft statt der Wind-Volllaststunden (Nr. 6, 106).
-    - Die Referenzpunkte stammen aus renewables.ninja (andere Modelle als die Atlanten);
-      der Vergleich mischt also zwei Datenquellen, wie im Paper beschrieben.
+    - Seit 18.11.2026 kommen die Referenzpunkte aus ERA5, der Wind ist auf den Windatlas
+      kalibriert (00d). Seit 25.11.2026 ziehen 00d und dieses Skript dieselben Parkverluste
+      ab (wind_park_losses in model_parameters.csv), ``FLH_Wind`` ist also netto. Das
+      MCA-Kriterium Wind bleibt brutto.
     - Direkt in VS Code oder aus beliebigem Arbeitsordner starten: ``python 01c_cell_flh_re.py``
 """
 
@@ -42,6 +44,8 @@ if __name__ == "__main__":
 import geopandas as gpd
 import numpy as np
 import pandas as pd
+
+from h2morocco.utils import read_model_parameters
 
 gdf_grid = gpd.read_file('../../data/interim/grid/grid_morocco_clear.shp')
 pv = pd.read_csv('../../data/interim/mca_criteria/results_pv_yeald.csv').iloc[:, 0].to_numpy(dtype=float)
@@ -61,5 +65,10 @@ def fill_from_nearest(values):
     return values
 
 
-df_cell_flh = pd.DataFrame({'FLH_PV': fill_from_nearest(pv), 'FLH_Wind': fill_from_nearest(wind)})
+# Der Windatlas ist brutto. Die Profile der Referenzpunkte (00d) enthalten die Parkverluste;
+# damit 04 netto mit netto vergleicht, bekommen die Zellen denselben Abschlag (Nr. 117).
+wind_park_losses = read_model_parameters()['wind_park_losses', 2025]
+wind_net = fill_from_nearest(wind) * (1 - wind_park_losses)
+
+df_cell_flh = pd.DataFrame({'FLH_PV': fill_from_nearest(pv), 'FLH_Wind': wind_net})
 df_cell_flh.to_csv('../../data/interim/re_profiles/cell_flh_re.csv', index=False)
