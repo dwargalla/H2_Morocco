@@ -58,7 +58,8 @@ for variable_name in era5.data_vars:
     compression[variable_name] = {'zlib': True, 'complevel': 4}
 
 output_file.parent.mkdir(parents=True, exist_ok=True)
-era5.to_netcdf(output_file, encoding=compression)
+# engine='netcdf4' ausdrücklich, sonst lange HDF5-Fehlermeldungen (Fehlerprotokoll Nr. 23)
+era5.to_netcdf(output_file, encoding=compression, engine='netcdf4')
 
 for month in months:
     month.close()

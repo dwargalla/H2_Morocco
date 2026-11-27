@@ -1,19 +1,21 @@
-"""Lädt stündliche ERA5-Wetterdaten für Marokko herunter (derzeit von keinem Schritt genutzt).
+"""Lädt stündliche ERA5-Wetterdaten für Marokko herunter (Grundlage der PV- und Windprofile, 00b–00d).
 
 Schritt 0 der Kostenanalyse (neu): stündliche ERA5-Wetterdaten für Marokko vom Copernicus CDS.
 
 Lädt "ERA5 hourly data on single levels" für das Rechteck um das 10-km-Raster
-(plus eine ERA5-Zelle Rand) herunter, eine NetCDF-Datei pro Monat. Die
-Variablen reichen für PV (Strahlung, Temperatur) und Wind (100 m und 10 m für
-die Höhenextrapolation, Rauigkeit) und entsprechen dem, was atlite für seine
-PV- und Windmodelle braucht.
+(plus eine ERA5-Zelle Rand) herunter, alle Gitterpunkte, eine Anfrage je
+Halbjahr, gespeichert als eine NetCDF-Datei pro Monat. Geladen werden nur die
+4 Variablen, die 00d nutzt: Wind in 100 m (u, v), Globalstrahlung und
+Temperatur in 2 m. Bis 23.11.2026 waren es 10 Variablen und eine Anfrage je
+Monat; die Dateien für 2019 stammen noch daher.
 
 Eingaben:
     data/interim/grid/grid_morocco_clear.shp   nur für das Rechteck
 
 Ausgaben:
-    data/raw/era5/era5_morocco_YYYY_MM.nc     ca. 50 MB pro Monat (0,6 GB pro Jahr),
-                                              64 × 69 ERA5-Gitterpunkte, 10 Variablen
+    data/raw/era5/era5_morocco_YYYY_MM.nc     ca. 20 MB pro Monat (0,25 GB pro Jahr),
+                                              64 × 69 ERA5-Gitterpunkte, 4 Variablen
+                                              (2019: ca. 50 MB, 10 Variablen)
 
 Hinweise:
     - Braucht ``CDS_API_KEY`` in ``H2_Morocco/.env`` (Token von
@@ -23,6 +25,16 @@ Hinweise:
       neu gestartet werden. Dateien entstehen erst nach vollständigem Download.
     - Dauer hängt vor allem von der CDS-Warteschlange ab (1 Jahr: Stunden,
       10 Jahre: etwa ein Tag). Rechner darf nicht in den Ruhezustand.
+    - Anfragen strikt nacheinander, beim ersten Fehler bricht das Skript ab.
+      Seit Oktober 2026 verlangt ECMWF sequentielle Anfragen; parallele werden
+      abgelehnt („Maximum number queued requests for this dataset has been
+      reached“), und wiederholt abgelehnte Anfragen können das Konto sperren
+      (https://forum.ecmwf.int/t/15481). Am 23.11.2026 mit 12 parallelen
+      Anfragen getestet: 30 Ablehnungen.
+    - Ein Halbjahr je Anfrage, weil ein ganzes Jahr die Größengrenze des CDS
+      überschreitet. So sind es 2 statt 12 Wartezeiten je Jahr.
+    - Das Log zeigt mit Uhrzeit, wann eine Anfrage angenommen, gestartet und
+      fertig ist.
     - Direkt in VS Code oder aus beliebigem Arbeitsordner starten:
           python 00_era5_download.py 2019             ein Jahr
           python 00_era5_download.py 2015-2024        mehrere Jahre
@@ -38,12 +50,10 @@ if __name__ == "__main__":
 
 
 import argparse
-import calendar
 import math
 import os
 import tempfile
 import zipfile
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import cdsapi
@@ -56,18 +66,17 @@ OUT_DIR = BASE / 'data' / 'raw' / 'era5'
 GRID = BASE / 'data' / 'interim' / 'grid' / 'grid_morocco_clear.shp'
 
 DATASET = 'reanalysis-era5-single-levels'
+# Nur die Variablen, die 00d nutzt. Kleinere Anfragen kommen beim CDS schneller dran.
+# Bis 23.11.2026 zusätzlich geladen (ungenutzt, die 2019-Dateien enthalten sie noch):
+# 10m_u/v_component_of_wind, forecast_surface_roughness,
+# total_sky_direct_solar_radiation_at_surface, toa_incident_solar_radiation,
+# surface_net_solar_radiation.
 VARIABLES = [
     # Wind
     '100m_u_component_of_wind',
     '100m_v_component_of_wind',
-    '10m_u_component_of_wind',
-    '10m_v_component_of_wind',
-    'forecast_surface_roughness',
     # PV
     'surface_solar_radiation_downwards',             # GHI
-    'total_sky_direct_solar_radiation_at_surface',   # Direktanteil
-    'toa_incident_solar_radiation',
-    'surface_net_solar_radiation',                   # für Albedo
     '2m_temperature',
 ]
 RES = 0.25  # ERA5-Gitterweite in Grad
@@ -89,43 +98,55 @@ def parse_years(text):
     return [int(text)]
 
 
-def retrieve(client, area, year, month, target, days=None):
+def month_file(year, month, suffix=''):
+    return OUT_DIR / f'era5_morocco_{year}_{month:02d}{suffix}.nc'
+
+
+def retrieve(client, area, year, months, days=None, suffix=''):
+    """Lädt mehrere Monate eines Jahres in einer Anfrage und speichert sie als eine Datei je Monat."""
     request = {
         'product_type': ['reanalysis'],
         'variable': VARIABLES,
         'year': [str(year)],
-        'month': [f'{month:02d}'],
-        'day': days or [f'{d:02d}' for d in range(1, calendar.monthrange(year, month)[1] + 1)],
+        'month': [f'{m:02d}' for m in months],
+        'day': days or [f'{d:02d}' for d in range(1, 32)],   # CDS lässt nicht vorhandene Tage weg
         'time': [f'{h:02d}:00' for h in range(24)],
         'area': area,
         'data_format': 'netcdf',
         'download_format': 'unarchived',
     }
-    tmp = target.with_suffix('.part')
-    client.retrieve(DATASET, request).download(str(tmp))
+    download_file = OUT_DIR / f'era5_morocco_{year}_{months[0]:02d}-{months[-1]:02d}{suffix}.part'
+    client.retrieve(DATASET, request).download(str(download_file))
+
     # CDS liefert Momentan- (Wind, Temperatur) und Summenwerte (Strahlung) als
-    # zwei NetCDF-Dateien in einem Zip; hier zu einer Datei pro Monat zusammenführen
-    if zipfile.is_zipfile(tmp):
-        with tempfile.TemporaryDirectory() as unpack_dir, zipfile.ZipFile(tmp) as archive:
-            archive.extractall(unpack_dir)
+    # zwei NetCDF-Dateien in einem Zip; hier zusammenführen
+    with tempfile.TemporaryDirectory() as unpack_dir:
+        if zipfile.is_zipfile(download_file):
+            with zipfile.ZipFile(download_file) as archive:
+                archive.extractall(unpack_dir)
             parts = [xr.open_dataset(p) for p in sorted(Path(unpack_dir).glob('*.nc'))]
-            merged = xr.merge(parts, compat='override', join='exact')
-            encoding = {v: {'zlib': True, 'complevel': 4} for v in merged.data_vars}
-            merged.to_netcdf(target.with_suffix('.merge'), encoding=encoding)
-            for part in parts:
-                part.close()
-        tmp.unlink()
-        target.with_suffix('.merge').rename(target)
-    else:
-        tmp.rename(target)
-    return target
+        else:
+            parts = [xr.open_dataset(download_file)]
+        era5 = xr.merge(parts, compat='override', join='exact').load()
+        for part in parts:
+            part.close()
+
+    # Je Monat eine Datei schreiben; erst unter Zwischennamen, damit nur vollständige Dateien entstehen
+    encoding = {v: {'zlib': True, 'complevel': 4} for v in era5.data_vars}
+    for month in months:
+        one_month = era5.sel(valid_time=era5['valid_time'].dt.month == month)
+        target = month_file(year, month, suffix)
+        unfinished = target.with_name(target.stem + '_unfertig.nc')
+        one_month.to_netcdf(unfinished, encoding=encoding)
+        unfinished.rename(target)
+        print(f'fertig: {target.name} ({one_month.sizes["valid_time"]} Stunden)')
+    # Download erst löschen, wenn alle Monate geschrieben sind (sonst bliebe er zum erneuten Aufteilen)
+    download_file.unlink()
 
 
 def main():
     parser = argparse.ArgumentParser(description='ERA5-Download für Marokko')
     parser.add_argument('years', help='Jahr (2019) oder Bereich (2015-2024)')
-    parser.add_argument('--workers', type=int, default=3,
-                        help='gleichzeitige CDS-Anfragen (Standard 3)')
     parser.add_argument('--test', action='store_true',
                         help='nur 1. Januar des ersten Jahres, Ausgabe *_test.nc')
     args = parser.parse_args()
@@ -134,7 +155,9 @@ def main():
     key = os.getenv('CDS_API_KEY')
     if not key:
         raise SystemExit('CDS_API_KEY fehlt in H2_Morocco/.env.')
-    client = cdsapi.Client(url='https://cds.climate.copernicus.eu/api', key=key, quiet=True)
+    # Statusmeldungen des CDS (angenommen, läuft, fertig) mit Uhrzeit ins Log, ohne Fortschrittsbalken
+    client = cdsapi.Client(url='https://cds.climate.copernicus.eu/api', key=key,
+                           quiet=False, progress=False)
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     area = bounding_box()
@@ -142,31 +165,26 @@ def main():
     print(f'Rechteck [N, W, S, O]: {area}')
 
     if args.test:
-        target = OUT_DIR / f'era5_morocco_{years[0]}_01_test.nc'
-        retrieve(client, area, years[0], 1, target, days=['01'])
-        print(f'Test ok: {target} ({target.stat().st_size / 1e6:.1f} MB)')
+        retrieve(client, area, years[0], [1], days=['01'], suffix='_test')
+        print('Test ok.')
         return
 
-    todo = [(y, m, OUT_DIR / f'era5_morocco_{y}_{m:02d}.nc')
-            for y in years for m in range(1, 13)]
-    todo = [t for t in todo if not t[2].exists()]
-    print(f'{len(todo)} Monate zu laden, {args.workers} parallel')
+    # Ein Halbjahr je Anfrage: ein ganzes Jahr überschreitet die Größengrenze des CDS
+    # (4 Variablen: Monat 17.856, Jahr 210.240, Grenze 121.000; Stand 23.11.2026)
+    half_years = [(y, list(range(1, 7))) for y in years] + [(y, list(range(7, 13))) for y in years]
+    half_years.sort()
+    todo = [(y, months) for y, months in half_years
+            if not all(month_file(y, m).exists() for m in months)]
+    print(f'{len(todo)} Halbjahre zu laden, nacheinander')
 
-    failed = []
-    with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        futures = {pool.submit(retrieve, client, area, y, m, target): target
-                   for y, m, target in todo}
-        for future in as_completed(futures):
-            target = futures[future]
-            try:
-                future.result()
-                print(f'fertig: {target.name}')
-            except Exception as err:   # einzelne Monate dürfen scheitern, Rest läuft weiter
-                failed.append(target.name)
-                print(f'FEHLER {target.name}: {err}')
-
-    if failed:
-        raise SystemExit(f'{len(failed)} Monate fehlgeschlagen, Skript erneut starten: {failed}')
+    # Strikt nacheinander (Vorgabe ECMWF seit Oktober 2026). Beim ersten Fehler aufhören:
+    # wiederholt abgelehnte Anfragen können zur Sperrung des Kontos führen.
+    for year, months in todo:
+        try:
+            retrieve(client, area, year, months)
+        except Exception as err:
+            raise SystemExit(f'FEHLER {year}, Monate {months[0]}–{months[-1]}: {err}\n'
+                             'Abgebrochen, keine weiteren Anfragen. Ursache prüfen, dann neu starten.')
     print('Alle Monate vorhanden.')
 
 
