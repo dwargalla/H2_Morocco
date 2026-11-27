@@ -30,11 +30,10 @@ H2_LHV_KWH_PER_KG = 33.33   # nur für die Anzeige in €/kg
 COMPONENTS = {
     'Electrolyzer_cost [EUR/MWh_h2]':  'Elektrolyseur',
     'RE_cost [EUR/MWh_h2]':            'Strom (PV + Wind)',
-    'Grid_cost [EUR/MWh_h2]':  'HGÜ-Netz',
+    'Grid_cost [EUR/MWh_h2]':          'HGÜ-Netz',
     'Pipeline_cost [EUR/MWh_h2]':      'H2-Pipeline',
-    'Water_cost [EUR/MWh_h2]':         'Wasser',
-}
-COMPONENT_COLORS = ['#0F3D4C', '#2A8C9E', '#8FC1C9', '#D96C1E', '#F2C14E']
+}   # Wasser seit 27.11.2026 nicht mehr im Kostenmodell
+COMPONENT_COLORS = ['#0F3D4C', '#2A8C9E', '#8FC1C9', '#D96C1E']
 
 DARK, TEXT, MUTED, PANEL = '#0F3D4C', '#222B31', '#5E6B73', '#EEF3F4'
 ACCENT, UP, DOWN = '#D96C1E', '#B03A2E', '#2E7D4F'

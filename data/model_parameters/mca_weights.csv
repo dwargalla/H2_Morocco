@@ -1,5 +1,5 @@
 group,criterion,label_de,label_en,weight,direction,scaling,source,note
-main,water_avalibility,Wasser,Water Availability,0.3406,positiv,bereits 0–100 (water_net.py / water_forecast.py),"AHP, Mittel aus drei Perspektiven (Paper Tabelle 2)",im Paper als Grund- und Oberflächenwasser je 17.03 % geführt; im Code ein gemeinsamer Wasser-Score
+main,water_stress,Wasserstress,Water Stress,0.3406,positiv,bereits 0–100 (ki_generiert/water_stress_aqueduct.py; niedriger Stress = 100),"AHP, Mittel aus drei Perspektiven (Paper Tabelle 2)","seit 27.11.2026 Wasserstress nach WRI Aqueduct 4.0 (vorher water_avalibility, Wasserverfügbarkeit); im Paper noch als Grund- und Oberflächenwasser je 17.03 % geführt"
 main,non_conflict_areas,Nicht-Konfliktgebiet,Sociopolitical Stability,0.1630,positiv,bereits 0–100 (non_conflict.py),"AHP, Mittel aus drei Perspektiven (Paper Tabelle 2)",
 main,industrial_zone_share,Industrie,Industrial Zone Share,0.1446,positiv,min-max 0–100,"AHP, Mittel aus drei Perspektiven (Paper Tabelle 2)",Paper Tabelle 2 nennt 14.13 (Fehlerprotokoll Nr. 76)
 main,avg_windpower,Wind,Wind Energy Yield,0.1237,positiv,min-max 0–100,"AHP, Mittel aus drei Perspektiven (Paper Tabelle 2)",

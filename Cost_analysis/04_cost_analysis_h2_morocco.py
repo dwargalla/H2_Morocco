@@ -17,11 +17,9 @@ Betrachtet einen 100-MW-PEM-Elektrolyseur. Ablauf:
        (Strom + Elektrolyse + Netz über die Entfernung + Pipeline zum Hafen).
        Übertragungsverluste erhöhen den Strombedarf am Erzeugungsort.
        Eigenversorgung (Distanz 0) kostet kein Netz.
-    5. Wasserkosten addieren: 13 kg Wasser je kg H2, bezogen in der Reihenfolge
-       Oberflächenwasser → Grundwasser → Entsalzung (nur Küste) → Transport aus
-       der nächsten Zelle mit Wasser. Verfügbar ist nur, was nach Abzug des
-       heutigen bzw. künftigen Verbrauchs übrig bleibt (seit 23.11.2026,
-       Fehlerprotokoll Nr. 42). Die genutzte Quelle wird je Zelle gespeichert.
+    Wasserkosten sind seit 27.11.2026 nicht mehr enthalten: Sie lagen im letzten Lauf mit
+    Wasser unter 0,2 €/MWh_H2 (< 0,4 % der LCOH). Der alte Rechenweg (Oberflächenwasser →
+    Grundwasser → Entsalzung → Transport) steht im Git-Tag ``stand-vor-aqueduct``.
 
 Eingaben:
     data/model_parameters/model_parameters.csv               Annahmen und Literaturwerte (über h2morocco.utils)
@@ -30,15 +28,12 @@ Eingaben:
     data/interim/re_profiles/data_re_flh_electrolyzer_{2025,2050}.shp   aus 03_assignment_re_data.py (Auslegung je Jahr)
     data/interim/re_profiles/flh_re.csv                     aus ki_generiert/01b_flh_re.py
     data/interim/re_profiles/cell_flh_re.csv                FLH_PV, FLH_Wind je Zelle, aus ki_generiert/01c_cell_flh_re.py
-    data/raw/origin_unknown/morocco_coast_line.shp
-    data/interim/water/water_availability_{sw,gw}{,_2050}.csv   aus water_exploitable_{sw,gw}.py bzw. water_forecast.py
-    data/interim/water/Water_Consumption_{2025,2050}.csv         aus water_consumption.py
 
 Ausgaben (je Lauf ein neuer Ordner, siehe h2morocco/runs.py):
     results/runs/<Datum>_<Uhrzeit>_<Commit>[-dirty]_cost/
         results_cost_2025.csv, results_cost_2050.csv   je Zelle: Produktionszelle, FLH,
-                                 Kostenanteile (Wasser, Elektrolyse, EE, Netz, Pipeline),
-                                 Gesamtpreis in €/MWh_H2, Wasserquelle und Transportweg des Wassers
+                                 Kostenanteile (Elektrolyse, EE, Netz, Pipeline),
+                                 LCOH in €/MWh_H2 und Länge der HGÜ-Leitung
         run_info.json, model_parameters.csv, changes.patch, FLH_electrolyzer_{2025,2050}.csv
                                  Codestand, Parameter und Auslegung dieses Laufs
     Optional: --note "was geändert wurde"
@@ -100,8 +95,6 @@ model_parameters = read_model_parameters()
     # Allgemein (für 2025 und 2050 gleich, daher nur der Wert für 2025)
 discount_rate               = model_parameters['discount_rate', 2025]               # [–]
 electrolyzer_capacity       = model_parameters['electrolyzer_capacity', 2025]       # [MW]
-h2_lower_heating_value      = model_parameters['h2_lower_heating_value', 2025]      # [kWh/kg]
-electrolysis_water_demand   = model_parameters['electrolysis_water_demand', 2025]   # [kg Wasser / kg H2]
 pv_lifetime                 = model_parameters['pv_lifetime', 2025]                 # [a]
 wind_lifetime               = model_parameters['wind_lifetime', 2025]               # [a]
 transmission_lifetime       = model_parameters['transmission_lifetime', 2025]       # [a] HGÜ-Leitung und Konverter
@@ -130,11 +123,6 @@ transmission_opex_share_2025,   transmission_opex_share_2050   = model_parameter
     # H2-Pipeline
 h2_pipeline_capex_2025,         h2_pipeline_capex_2050         = model_parameters['h2_pipeline_capex'][[2025, 2050]]          # [€/km/MW_h2]
 h2_pipeline_opex_share_2025,    h2_pipeline_opex_share_2050    = model_parameters['h2_pipeline_opex_share'][[2025, 2050]]     # [1/a]
-    # Wasser
-water_surface_cost_2025,        water_surface_cost_2050        = model_parameters['water_surface_cost'][[2025, 2050]]         # [€/m³]
-water_ground_cost_2025,         water_ground_cost_2050         = model_parameters['water_ground_cost'][[2025, 2050]]          # [€/m³]
-water_desalination_cost_2025,   water_desalination_cost_2050   = model_parameters['water_desalination_cost'][[2025, 2050]]    # [€/m³]
-water_transport_cost_2025,      water_transport_cost_2050      = model_parameters['water_transport_cost'][[2025, 2050]]       # [€/m³/km]
 
 
 ############################################################
@@ -158,41 +146,11 @@ pv_capacity_2050            = gdf_ref_points_2050['PV_ratio']   * electrolyzer_c
 wind_capacity_2050          = gdf_ref_points_2050['Wind_ratio'] * electrolyzer_capacity   # [MW] je Referenzpunkt
 df_ref_points_flh           = pd.read_csv('../data/interim/re_profiles/flh_re.csv')    # FLH PV und Wind je Referenzpunkt
 df_cell_flh                 = pd.read_csv('../data/interim/re_profiles/cell_flh_re.csv')      # FLH PV und Wind je Zelle
-    # Küste und Wasserverfügbarkeit je Zelle [Mio. m³]
-gdf_coast                   = gpd.read_file('../data/raw/origin_unknown/morocco_coast_line.shp').to_crs("EPSG:32629")
-df_surface_water_2025       = pd.read_csv('../data/interim/water/water_availability_sw.csv')
-df_ground_water_2025        = pd.read_csv('../data/interim/water/water_availability_gw.csv')
-df_surface_water_2050       = pd.read_csv('../data/interim/water/water_availability_sw_2050.csv')
-df_ground_water_2050        = pd.read_csv('../data/interim/water/water_availability_gw_2050.csv')
-    # Wasserverbrauch je Zelle [Mrd. m³ → Mio. m³]
-water_use_2025              = pd.read_csv('../data/interim/water/Water_Consumption_2025.csv')['Water_Consumption[BCM]'] * 1000
-water_use_2050              = pd.read_csv('../data/interim/water/Water_Consumption_2050.csv')['Water_Consumption[BCM]'] * 1000
-
-
-def water_left_after_use(surface_water, ground_water, water_use):
-    """Wasser, das nach Abzug des Verbrauchs übrig bleibt [Mio. m³] (Fehlerprotokoll Nr. 42).
-
-    Der Verbrauch wird zuerst vom Oberflächenwasser abgezogen, der Rest vom Grundwasser.
-    """
-    surface_left = (surface_water - water_use).clip(lower=0)
-    ground_left  = (ground_water - (water_use - surface_water).clip(lower=0)).clip(lower=0)
-    return surface_left, ground_left
-
-
-surface_water_left_2025, ground_water_left_2025 = water_left_after_use(
-    df_surface_water_2025['water_availability_sw[MCM]'], df_ground_water_2025['water_availability_gw[MCM]'], water_use_2025)
-surface_water_left_2050, ground_water_left_2050 = water_left_after_use(
-    df_surface_water_2050['water_availability_sw[MCM]'], df_ground_water_2050['water_availability_gw[MCM]'], water_use_2050)
 
 
 ############################################################
-# 3. Geometrie: Küstenzellen und Entfernungen
+# 3. Geometrie: Entfernungen
 ############################################################
-# Küstenzelle: Abstand zur Küstenlinie höchstens 1 m. Ein reiner Berührungstest (intersects)
-# hängt bei zwei Zellen von Rundungen ab (Abstand ~1e-11 m, Fehlerprotokoll Nr. 111).
-is_coastal_cell = gdf_grid.distance(gdf_coast.union_all()) <= 1    # [m]
-coastal_cells   = is_coastal_cell[is_coastal_cell == True].index
-
 # Distance all cells to all cells
 list_distance = []
 for i in range(len(gdf_grid)):
@@ -200,9 +158,6 @@ for i in range(len(gdf_grid)):
 
 df_distance_km = pd.DataFrame(list_distance)
 df_distance_km = df_distance_km / 1000  # Convert to km
-
-# Für jede Zelle alle anderen Zellen nach Entfernung sortiert (für die Suche nach Wasser in der Nähe)
-cells_by_distance = np.argsort(df_distance_km.values, axis=1)
 
 # Distance all cells to ports for 2025
 list_distance_ports_2025 = []
@@ -219,15 +174,6 @@ for i in range(len(gdf_grid)):
 
 df_distance_port_km_2050 = pd.DataFrame(list_distance_ports_2050)
 df_distance_port_km_2050 = df_distance_port_km_2050/1000  # Convert to km
-
-# Zellen, aus denen Wasser bezogen werden kann (Oberflächen- oder Grundwasser oder Küste).
-# Andere Zellen liefern 0 m³ und werden bei der Suche nach Wasser in der Nähe übersprungen.
-cells_with_water_or_coast_2025 = (set(surface_water_left_2025[surface_water_left_2025 > 0].index)
-                                  | set(ground_water_left_2025[ground_water_left_2025 > 0].index)
-                                  | set(coastal_cells))
-cells_with_water_or_coast_2050 = (set(surface_water_left_2050[surface_water_left_2050 > 0].index)
-                                  | set(ground_water_left_2050[ground_water_left_2050 > 0].index)
-                                  | set(coastal_cells))
 
 
 ############################################################
@@ -329,23 +275,22 @@ for i in range(len(cell_centroids)):
 
 
 ############################################################
-# 6. H2-Kosten je Bedarfszelle: günstigste Produktionszelle + Wasser
+# 6. H2-Kosten je Bedarfszelle: günstigste Produktionszelle
 ############################################################
 def h2_cost_per_cell(year, electrolyzer_annual_cost, electrolyzer_efficiency, cost_re_cells, flh_cells,
-                     transmission, df_h2_pipeline_cost, surface_water, ground_water, cells_with_water_or_coast,
-                     water_surface_cost, water_ground_cost, water_desalination_cost, water_transport_cost):
+                     transmission, df_h2_pipeline_cost):
     """H2-Kosten und Kostenanteile je Bedarfszelle für ein Jahr, als Tabelle mit einer Zeile je Zelle.
 
     Alle Argumente sind die Werte des Jahres ``year`` (Einheiten siehe Abschnitte 1, 4 und 5).
     ``transmission`` enthält die Jahreskosten der HGÜ-Übertragung (siehe Abschnitt 4).
-    Jahresunabhängige Größen (Raster, Küste, Distanzen, electrolyzer_capacity, h2_lower_heating_value,
-    electrolysis_water_demand) kommen direkt aus den Abschnitten oben.
+    Jahresunabhängige Größen (Raster, Distanzen, electrolyzer_capacity) kommen direkt aus den
+    Abschnitten oben.
     """
     df_results = pd.DataFrame(columns= ['index_source_cell', 'FLH_electrolyzer' ,
-                                        'Water_cost [EUR/MWh_h2]', 'Electrolyzer_cost [EUR/MWh_h2]',
+                                        'Electrolyzer_cost [EUR/MWh_h2]',
                                         'RE_cost [EUR/MWh_h2]', 'Grid_cost [EUR/MWh_h2]',
                                         'Pipeline_cost [EUR/MWh_h2]', f'LCOH_{year} [EUR/MWh_h2]',
-                                        'Transmission_km', 'Water_source', 'Water_transport_km'],
+                                        'Transmission_km'],
                                         index=range(len(gdf_grid)))
 
     print(f'Beginn Schleife {year}')
@@ -367,80 +312,18 @@ def h2_cost_per_cell(year, electrolyzer_annual_cost, electrolyzer_efficiency, co
         cost_per_source_cell = ((electrolyzer_annual_cost + grid_cost + cost_re_cells + df_h2_pipeline_cost.iat[i, 0])
                                 /(flh_cells*electrolyzer_capacity*electrolyzer_efficiency))
         source_cell      = cost_per_source_cell.idxmin()  # günstigste Produktionszelle
-        lcoh_excl_water  = cost_per_source_cell.min()     # €/MWh_h2 ohne Wasser
-            # Water Costs
+        lcoh             = cost_per_source_cell.min()     # €/MWh_h2
         h2_production_mwh = (flh_cells*electrolyzer_capacity*electrolyzer_efficiency).loc[source_cell]    # MWh_h2
-        h2_kg = h2_production_mwh * 1000 / h2_lower_heating_value     # Convert MWh_h2 into kg_h2
-        water_demand_m3 = h2_kg * electrolysis_water_demand           # Calculate water demand [dm^3] (1 kg water = 1 dm^3)
-        water_demand_m3 = water_demand_m3 / 1000                      # Convert to m^3
 
-
-        ##########################
-        # Water Cost calculation #
-        ##########################
-
-        # Use at first the cheapest option for water and so on
-        surface_water_used  = min(water_demand_m3, surface_water.loc[i] * 10**6)
-        remaining_demand    = water_demand_m3 - surface_water_used
-        water_cost          = surface_water_used * water_surface_cost
-        water_source        = 'surface'      # Quelle, aus der der Bedarf zuletzt gedeckt wurde
-        water_transport_km  = 0.0
-
-
-        if remaining_demand > 0: # we have to use groundwater
-            water_source = 'ground'
-            ground_water_used = min(remaining_demand, ground_water.loc[i] * 10**6)
-            remaining_demand = remaining_demand - ground_water_used
-            water_cost += ground_water_used * water_ground_cost
-            if remaining_demand > 0: # we have to use desalination or transport water from other cell
-                cell_is_coastal = is_coastal_cell[i]    # gleicher Test wie oben (Abschnitt 3)
-                if cell_is_coastal:
-                    water_source = 'desalination'
-                    desalinated_water = remaining_demand
-                    water_cost += desalinated_water * water_desalination_cost
-                else: # we have to transport water from other cell
-                    water_source = 'transport'
-                    for neighbour_cell in cells_by_distance[i]:
-                        if neighbour_cell == i:
-                            continue  # Skip the same cell
-                        if neighbour_cell not in cells_with_water_or_coast:
-                            continue  # Skip cells without water availability
-                        distance_to_neighbour_km = df_distance_km.iat[i, neighbour_cell]
-                        water_transport_km = distance_to_neighbour_km      # weiteste genutzte Zelle
-                        neighbour_surface_water = min(remaining_demand,
-                                                      surface_water.loc[neighbour_cell] * 10**6)
-                        remaining_demand = remaining_demand - neighbour_surface_water
-                        water_cost += neighbour_surface_water * water_surface_cost
-                        water_from_neighbour = neighbour_surface_water
-                        if remaining_demand > 0:
-                            neighbour_ground_water = min(remaining_demand,
-                                                         ground_water.loc[neighbour_cell] * 10**6)
-                            remaining_demand = remaining_demand - neighbour_ground_water
-                            water_cost += neighbour_ground_water * water_ground_cost
-                            water_from_neighbour += neighbour_ground_water
-                            if remaining_demand > 0:
-                                neighbour_is_coastal = any(gdf_grid.geometry[neighbour_cell].intersects(gdf_coast.geometry))
-                                if neighbour_is_coastal:
-                                    desalinated_water = remaining_demand
-                                    water_cost += desalinated_water * water_desalination_cost
-                                    water_from_neighbour += desalinated_water
-                                    remaining_demand = 0
-                        transport_cost = distance_to_neighbour_km * water_transport_cost * water_from_neighbour  # €
-                        water_cost += transport_cost
-                        if remaining_demand <= 0:
-                            break
         # Store results
         df_results.at[i, 'index_source_cell']                = source_cell
         df_results.at[i, 'FLH_electrolyzer']                 = flh_cells.loc[source_cell]
-        df_results.at[i, 'Water_cost [EUR/MWh_h2]']          = water_cost/h2_production_mwh
         df_results.at[i, 'Electrolyzer_cost [EUR/MWh_h2]']   = electrolyzer_annual_cost/h2_production_mwh
         df_results.at[i, 'RE_cost [EUR/MWh_h2]']             = cost_re_cells.loc[source_cell]/h2_production_mwh
-        df_results.at[i, 'Grid_cost [EUR/MWh_h2]']   = grid_cost.loc[source_cell]/h2_production_mwh   # Netz inkl. Verluste
+        df_results.at[i, 'Grid_cost [EUR/MWh_h2]']           = grid_cost.loc[source_cell]/h2_production_mwh   # Netz inkl. Verluste
         df_results.at[i, 'Pipeline_cost [EUR/MWh_h2]']       = df_h2_pipeline_cost.iat[i, 0]/h2_production_mwh
-        df_results.at[i, f'LCOH_{year} [EUR/MWh_h2]']    = lcoh_excl_water + water_cost/h2_production_mwh
+        df_results.at[i, f'LCOH_{year} [EUR/MWh_h2]']        = lcoh
         df_results.at[i, 'Transmission_km']                  = distance_km[cost_re_cells.index.get_loc(source_cell)]
-        df_results.at[i, 'Water_source']                     = water_source
-        df_results.at[i, 'Water_transport_km']               = water_transport_km
 
     return df_results
 
@@ -453,13 +336,6 @@ df_results_2025 = h2_cost_per_cell(
     flh_cells                   = df_cell_re_2025['FLH_electrolyzer'],
     transmission                = {'dc_line': dc_line_annual_cost_2025, 'dc_stations': dc_stations_annual_cost_2025},
     df_h2_pipeline_cost         = df_h2_pipeline_cost_2025,
-    surface_water               = surface_water_left_2025,
-    ground_water                = ground_water_left_2025,
-    cells_with_water_or_coast   = cells_with_water_or_coast_2025,
-    water_surface_cost          = water_surface_cost_2025,
-    water_ground_cost           = water_ground_cost_2025,
-    water_desalination_cost     = water_desalination_cost_2025,
-    water_transport_cost        = water_transport_cost_2025,
 )
 
 df_results_2050 = h2_cost_per_cell(
@@ -470,13 +346,6 @@ df_results_2050 = h2_cost_per_cell(
     flh_cells                   = df_cell_re_2050['FLH_electrolyzer'],
     transmission                = {'dc_line': dc_line_annual_cost_2050, 'dc_stations': dc_stations_annual_cost_2050},
     df_h2_pipeline_cost         = df_h2_pipeline_cost_2050,
-    surface_water               = surface_water_left_2050,
-    ground_water                = ground_water_left_2050,
-    cells_with_water_or_coast   = cells_with_water_or_coast_2050,
-    water_surface_cost          = water_surface_cost_2050,
-    water_ground_cost           = water_ground_cost_2050,
-    water_desalination_cost     = water_desalination_cost_2050,
-    water_transport_cost        = water_transport_cost_2050,
 )
 
 

@@ -92,9 +92,10 @@ plt.savefig(str(fig_dir / "cost_map_2050.png"), format="png", dpi = 300, bbox_in
 plt.show()
 
 # Kostenanteile
-labels = ['Electrolyzer', 'Electricity Cost', 'Grid Cost', 'Pipeline Cost', 'Water Cost']
-costs_2025 = [round(df_res_2025['Electrolyzer_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2025['RE_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2025['Grid_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2025['Pipeline_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2025['Water_cost [EUR/MWh_h2]'].mean(), 2)]
-costs_2050 = [round(df_res_2050['Electrolyzer_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2050['RE_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2050['Grid_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2050['Pipeline_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2050['Water_cost [EUR/MWh_h2]'].mean(), 2)]
+# Ohne Wasser: Wasserkosten sind seit 27.11.2026 nicht mehr im Kostenmodell (< 0,4 % der LCOH)
+labels = ['Electrolyzer', 'Electricity Cost', 'Grid Cost', 'Pipeline Cost']
+costs_2025 = [round(df_res_2025['Electrolyzer_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2025['RE_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2025['Grid_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2025['Pipeline_cost [EUR/MWh_h2]'].mean(), 2)]
+costs_2050 = [round(df_res_2050['Electrolyzer_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2050['RE_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2050['Grid_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2050['Pipeline_cost [EUR/MWh_h2]'].mean(), 2)]
 x = np.arange(len(labels))  # the label locations
 width = 0.35  # the width of the bars
 fig, ax = plt.subplots(figsize=(10, 6))

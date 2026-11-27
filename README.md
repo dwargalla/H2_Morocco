@@ -7,7 +7,7 @@ Marokko (inklusive Westsahara) wird dafür in ein Raster aus **7219 Zellen à 10
 | Analyse | Ordner | Ergebnis je Zelle | Frage |
 |---|---|---|---|
 | **Multikriterienanalyse (MCA)** | `MCA/` | Eignungs-Score 0–100 | Wie *geeignet* ist der Standort (Ressourcen, Wasser, Infrastruktur, Flächenkonkurrenz, Stabilität)? |
-| **Kostenanalyse** | `Cost_analysis/` | Wasserstoffkosten in €/MWh_H2 | Was *kostet* Wasserstoff aus einem 100-MW-Elektrolyseur an diesem Ort, inklusive Strom, Netz, Pipeline zum Hafen und Wasser? |
+| **Kostenanalyse** | `Cost_analysis/` | Wasserstoffkosten in €/MWh_H2 | Was *kostet* Wasserstoff aus einem 100-MW-Elektrolyseur an diesem Ort, inklusive Strom, Netz und Pipeline zum Hafen? |
 
 Beide Analysen werden jeweils für **2025** und **2050** gerechnet.
 
@@ -38,7 +38,7 @@ H2_Morocco/
 ├── data/
 │   ├── README.md             Herkunft und Links aller Dateien
 │   ├── raw/                  Eingabedaten: Downloads, Handarbeit, origin_unknown/ (nicht im Repo, außer kleinen Dateien)
-│   ├── interim/              Zwischenstufen, alle per Skript erzeugt (löschbar): Raster, Layer, Wasser, MCA-Kriterien, Profile
+│   ├── interim/              Zwischenstufen, alle per Skript erzeugt (löschbar): Raster, Layer, Landnutzung, MCA-Kriterien, Profile
 │   └── model_parameters/     alle Kostenannahmen mit Quelle (model_parameters.csv)
 ├── results/
 │   ├── runs/                 je Kostenlauf ein Ordner <Datum>_<Uhrzeit>_<Commit>_cost mit Ergebnissen, Parametern, Karten
@@ -48,8 +48,8 @@ H2_Morocco/
 ├── MCA/                      nur Code
 │   ├── Grid_morocco/         Rastererzeugung (grid_morocco.py)
 │   ├── custom.py             Hilfsfunktion list_index() für Zell-Verschneidungen
-│   ├── *.py                  Kriterien- und Wasserskripte, mca_maps.py, nogo_maps.py (siehe unten)
-│   ├── MapScripts/           Skripte, die nur Karten zeichnen (Infrastruktur, Landnutzung, PV/Wind, Wasser)
+│   ├── *.py                  Kriterienskripte, mca_maps.py, nogo_maps.py (siehe unten)
+│   ├── MapScripts/           Skripte, die nur Karten zeichnen (Infrastruktur, Landnutzung, PV/Wind)
 │   └── ki_generiert/         von Claude geschriebene Skripte (ersetzen QGIS-Schritte)
 ├── Cost_analysis/            nur Code
 │   ├── 00_…05_*.py           Pipeline der Kostenanalyse (siehe unten)
@@ -117,7 +117,7 @@ Die Gewichte stehen in `data/model_parameters/mca_weights.csv` (Hauptkriterien u
 
 | Kriterium | Gewicht | Skript | Was berechnet wird | Richtung |
 |---|---|---|---|---|
-| Wasserverfügbarkeit | 34,06 % | `water_net.py` / `water_forecast.py` | siehe [Wasser](#wasser) | hoch = gut |
+| Wasserstress | 34,06 % | `ki_generiert/water_stress_aqueduct.py` | siehe [Wasser](#wasser) | niedriger Stress = gut |
 | Nicht-Konfliktgebiet | 16,30 % | `non_conflict.py` | Verhältnis der Abstände zur Westsahara und zu Kernmarokko, rangskaliert | hoch = gut |
 | Industrieflächenanteil | 14,46 % | `industrie.py` | Anteil OSM-Industriefläche an der Zelle | hoch = gut |
 | Windertrag | 12,37 % | `wind_analysis.py` | mittlere Wind-Volllaststunden (Global Wind Atlas) | hoch = gut |
@@ -133,28 +133,23 @@ Die Gewichte stehen in `data/model_parameters/mca_weights.csv` (Hauptkriterien u
 
 Nur **Landnutzung** und **Wasser**. PV, Wind, Erreichbarkeit, Industrie, Konfliktgebiet und No-Go-Zonen bleiben gleich.
 
-- **Landnutzung 2050** (`forecast_landuse.py`): Die heutigen Stadtflächen werden je Region um regionale Urbanisierungsraten vergrößert (Faktor 1,13–2,4, Quelle MDPI 2024). Ergebnis: `data/interim/landuse/morocco_landuse_2050.shp`, das von `agriculture.py`, `urban_zone.py`, `rural_zone.py` und `water_consumption.py` genutzt wird.
-- **Wasser 2050** (`water_forecast.py`): siehe unten.
+- **Landnutzung 2050** (`forecast_landuse.py`): Die heutigen Stadtflächen werden je Region um regionale Urbanisierungsraten vergrößert (Faktor 1,13–2,4, Quelle MDPI 2024). Ergebnis: `data/interim/landuse/morocco_landuse_2050.shp`, das von `agriculture.py`, `urban_zone.py` und `rural_zone.py` genutzt wird.
+- **Wasser 2050**: Aqueduct-Projektion für 2050, siehe unten.
 
 ### Wasser
 
-Wasser ist das am stärksten gewichtete Kriterium und hat eine eigene Teilkette:
+Wasser ist das am stärksten gewichtete Kriterium. Seit 27.11.2026 bewertet es den **Wasserstress** nach WRI Aqueduct 4.0 (Kuzma et al. 2023), nicht mehr die Wassermenge. Die Frage lautet: Wie stark würde ein neues Projekt mit der lokalen Wassernutzung (Landwirtschaft, Städte) konkurrieren? Die frühere eigene Wasserkette (Dargebot je Einzugsgebiet, Verbrauch je Sektor, Klimabilanz 2050) steht im Git-Tag `stand-vor-aqueduct`.
 
-| Skript | Ergebnis | Inhalt |
-|---|---|---|
-| `water_exploitable_sw.py` | `data/interim/water/water_availability_sw.csv` | Oberflächenwasser [Mio. m³/a] je Zelle: Das Dargebot jedes der 9 Einzugsgebiete wird nach `flow_accumulation_grid` auf die Zellen verteilt, der Summe der Fließakkumulation (MERIT Hydro `upa`) je Zelle. Bis 17.11.2026 waren es summierte Fließrichtungs-Codes (Fehlerprotokoll Nr. 110); die Methode insgesamt ist noch offen (Nr. 113). |
-| `water_exploitable_gw.py` | `data/interim/water/water_availability_gw.csv` | Grundwasser [Mio. m³/a] je Zelle: Das Dargebot je Einzugsgebiet wird flächenanteilig auf die ergiebigen Aquifere (BGS-Atlas) verteilt. |
-| `water_consumption.py` | `data/interim/water/Water_Consumption_{2025,2050}.csv` | heutiger und künftiger Wasserverbrauch [Mrd. m³/a] je Zelle, verteilt nach Sektoranteilen: Landwirtschaft nach Bewässerungsfläche (Global AEI 2020, `ki_generiert/irrigation_grid.py`), Städte nach GlobCover-Klasse 190, Industrie nach OSM |
-| `water_net.py` | `data/interim/mca_criteria/results_water_res_available.csv` | Score 2025 |
-| `water_forecast.py` | `data/interim/mca_criteria/results_water_res_availabil_2050.csv` (+ `data/interim/water/cwb.shp`, `water_availability_{sw,gw}_2050.csv` für die Kostenanalyse) | Score 2050: Der Rückgang des Wasserdargebots wird über die klimatische Wasserbilanz (Niederschlag − Verdunstung 2050) auf die Zellen verteilt. |
-
-**Wasser-Score:**
-- 50 % entfallen auf die Wasserverfügbarkeit, 50 % auf den Überschuss nach Abzug des Verbrauchs (beide min-max-skaliert).
-- **Küstenzellen bekommen pauschal 100**, weil dort Meerwasserentsalzung möglich ist.
+`ki_generiert/water_stress_aqueduct.py` schreibt `data/interim/mca_criteria/results_water_stress{,_2050}.csv`:
+- Aqueduct bewertet den Wasserstress (Entnahme ÷ erneuerbares Dargebot) je Teileinzugsgebiet mit 0 (niedrig, < 10 %) bis 5 (extrem hoch, > 80 %). 2025: Basis 1979–2019 (`bws_score`); 2050: Szenario „business as usual“ (`bau50_ws_x_s`).
+- **Wasser-Score = 100 × (5 − Bewertung) / 5.** Die Klassengrenzen sind fest, deshalb keine Min-max-Skalierung; 2025 und 2050 sind direkt vergleichbar.
+- **Arid, kaum Nutzung** (Aqueduct-Bewertung 5) bekommt **0 Punkte**: Dort gibt es kein lokales Süßwasser, das ein Projekt nutzen könnte.
+- Je Zelle flächengewichteter Mittelwert über die berührten Teileinzugsgebiete.
+- **Küstenzellen bekommen pauschal 100**, weil dort Meerwasserentsalzung möglich ist. Eine genauere Bewertung der Küste (Schutzgebiete, Sole, Höhe ins Inland) ist geplant.
 
 ### Skripte, die nur Karten erzeugen
 
-Die Skripte in `MCA/MapScripts/` (`infra_map.py`, `landuse_map.py`, `re_potential_map.py`, `water_maps.py`) sowie `MCA/nogo_maps.py` erzeugen nur Abbildungen in `results/figures/mca/` und haben keinen Einfluss auf die Ergebnisse. Sie brauchen den CARTO-Key (Hintergrundkarte).
+Die Skripte in `MCA/MapScripts/` (`infra_map.py`, `landuse_map.py`, `re_potential_map.py`) sowie `MCA/nogo_maps.py` erzeugen nur Abbildungen in `results/figures/mca/` und haben keinen Einfluss auf die Ergebnisse. Sie brauchen den CARTO-Key (Hintergrundkarte).
 
 ### Endergebnis
 
@@ -183,7 +178,7 @@ python compare_mca_runs.py --note "Was wurde geändert"
 
 Für jede Zelle wird gefragt: *Wenn hier ein Elektrolyseur gebaut wird, was kostet der Wasserstoff, bis er am nächsten Industriehafen ist?* Der Strom kann vor Ort erzeugt oder per HGÜ aus einer Zelle mit besserem Wind- und Solarangebot bezogen werden; das Modell nimmt die günstigere Variante.
 
-Betrachtet wird ein **100-MW-Elektrolyseur** (PEM), der von PV und Wind gespeist wird. Die H2-Kosten setzen sich aus fünf Bestandteilen zusammen:
+Betrachtet wird ein **100-MW-Elektrolyseur** (PEM), der von PV und Wind gespeist wird. Die H2-Kosten setzen sich aus vier Bestandteilen zusammen:
 
 | Kostenbestandteil | Berechnung |
 |---|---|
@@ -191,13 +186,14 @@ Betrachtet wird ein **100-MW-Elektrolyseur** (PEM), der von PV und Wind gespeist
 | **Erneuerbarer Strom** | Annuitäten + Betriebskosten der PV- und Windanlagen, die je Standort und Szenariojahr optimal ausgelegt sind (siehe `02_FLH_el.py`) |
 | **Stromnetz** | HGÜ-Freileitung von der Zelle mit der Stromerzeugung zur Zelle des Elektrolyseurs (€/km) + zwei Konverterstationen, mit Übertragungsverlusten; Werte der Danish Energy Agency (2025) für große Trassen, verstanden als Anteil an gemeinsamer Infrastruktur. Bei Eigenversorgung keine Netzkosten |
 | **H2-Pipeline** | von der Zelle des Elektrolyseurs zum nächstgelegenen Industriehafen; spezifischer Preis einer gemeinsamen 1,7-GW_H2-Sammelleitung (Annahme: das Projekt ist Teil eines Konglomerats), 5 % Betriebskosten; ohne Kompressionsstrom und Transportverluste |
-| **Wasser** | 13 kg Wasser je kg H2, bezogen in der Reihenfolge Oberflächenwasser (0,25 €/m³) → Grundwasser (0,07 €/m³) → Entsalzung (1,30 €/m³, nur an der Küste) → Transport aus der nächsten Zelle mit Wasser (0,0007 €/m³/km); Preise in EUR 2025 |
 
 Die Kosten werden auf die erzeugte Wasserstoffmenge umgelegt:
 
 ```
 H2-Kosten [€/MWh_H2] = Σ Jahreskosten [€/a] / (Volllaststunden_Elektrolyseur × 100 MW × Wirkungsgrad)
 ```
+
+**Wasserkosten sind seit 27.11.2026 nicht enthalten.** Im letzten Lauf mit Wasser lagen sie im Mittel bei 0,13 (2025) bzw. 0,16 €/MWh_H2 (2050), also unter 0,4 % der LCOH (Laufordner `results/runs/2026-11-25_0958_570385e-dirty_cost`).
 
 Alle Kostenannahmen (CAPEX, OPEX, Lebensdauer, Zinssatz 8 %) stehen mit Quellenangabe in `data/model_parameters/model_parameters.csv`.
 
@@ -215,13 +211,13 @@ Alle Kostenannahmen (CAPEX, OPEX, Lebensdauer, Zinssatz 8 %) stehen mit Quellena
 | 1c | `ki_generiert/01c_cell_flh_re.py` | PV- und Wind-Kriterium der MCA | PV-Ertrag und Wind-Volllaststunden je Zelle → `data/interim/re_profiles/cell_flh_re.csv` |
 | 2 | `02_FLH_el.py` | ERA5-Profile | PyPSA-Optimierung je Referenzpunkt (50) und Szenariojahr: kostenoptimaler Mix aus PV, Wind und Elektrolyseur → `data/interim/re_profiles/FLH_electrolyzer_{2025,2050}.csv` (Volllaststunden Elektrolyseur, PV und Wind in MW je MW Elektrolyseur) |
 | 3 | `03_assignment_re_data.py` | `FLH_electrolyzer_{2025,2050}.csv` + Koordinaten | `data/interim/re_profiles/data_re_flh_electrolyzer_{2025,2050}.shp` |
-| 4 | `04_cost_analysis_h2_morocco.py` | Raster, Häfen, Referenzpunkte, Wasserverfügbarkeit | neuer Laufordner `results/runs/<Datum>_<Uhrzeit>_<Commit>_cost/` mit `results_cost_{2025,2050}.csv` (alle Kostenbestandteile je Zelle), Parametern und Codestand |
+| 4 | `04_cost_analysis_h2_morocco.py` | Raster, Häfen, Referenzpunkte | neuer Laufordner `results/runs/<Datum>_<Uhrzeit>_<Commit>_cost/` mit `results_cost_{2025,2050}.csv` (alle Kostenbestandteile je Zelle), Parametern und Codestand |
 | 5 | `05_results_cost.py` | letzter Laufordner | Kostenkarten und Balkendiagramme in `<Laufordner>/figures/`, `results_cost_morocco_2025_2050.csv` |
 
 **Wie Schritt 4 funktioniert:**
 1. Jeder Zelle wird der repräsentative Standort zugeordnet, dessen PV- und Wind-Volllaststunden ihren eigenen am ähnlichsten sind (`data/interim/re_profiles/cell_flh_re.csv` gegen `flh_re.csv`).
 2. Für jede Zelle (Standort des Elektrolyseurs) wird über alle Zellen die günstigste Stromquelle gesucht, inklusive Netzkosten über die Entfernung; Eigenversorgung kostet kein Netz.
-3. Pipeline- und Wasserkosten werden addiert.
+3. Die Pipelinekosten werden addiert.
 
 Weil dabei eine Entfernungsmatrix aller Zellen untereinander (7219 × 7219) entsteht, ist das Skript rechen- und speicherintensiv.
 
@@ -239,15 +235,13 @@ jupyter nbconvert --to notebook --execute main.ipynb --output-dir /tmp --Execute
 
 **Einzelne Skripte:** Jedes Skript läuft auch allein, solange seine Eingaben in `data/interim/` liegen. Die Reihenfolge steht in `STEPS` in `main.ipynb`.
 
-Die Kostenanalyse liest dieselben Wasserdaten wie die MCA aus `data/interim/water/`. Für 2050 erzeugt `water_forecast.py` eigene Dateien, getrennt nach Grund- und Oberflächenwasser; sie weichen vom Wasser 2050 der MCA ab (Fehlerprotokoll Nr. 36, 77).
-
 ---
 
 ## Eingangsdaten
 
 Alle Eingangs- und Zwischendaten mit Quelle, Download-Link, benötigten Spalten und Status (lokal vorhanden oder fehlt) stehen in **[`data/README.md`](data/README.md)**. Rohdaten unter `data/raw/` sind per `.gitignore` vom Repo ausgeschlossen. Getrackt sind nur kleine Dateien (Häfen, Legenden, PV/Wind-Standorte).
 
-Alle Kostenannahmen stehen mit Quelle in `data/model_parameters/model_parameters.csv`. Weitere Literaturquellen der MCA (Wasserdargebot, Sektoranteile) sind direkt in den Skripten kommentiert.
+Alle Kostenannahmen stehen mit Quelle in `data/model_parameters/model_parameters.csv`. Weitere Literaturquellen der MCA sind direkt in den Skripten kommentiert, die Annahmen gesammelt in `data/model_parameters/Annahmen.md`.
 
 ---
 
@@ -257,7 +251,7 @@ Neue Skripte, die Claude (Claude Code) geschrieben hat, liegen in eigenen Untero
 
 | Ordner | Skripte | Übersicht |
 |---|---|---|
-| `MCA/ki_generiert/` | `flow_accumulation_grid.py`, `pv_yield_polygons.py`, `wind_flh_grid.py`, `topography_grid.py` (ersetzen frühere QGIS-Schritte), `irrigation_grid.py` (Bewässerungsfläche je Zelle, Nr. 31) | `MCA/ki_generiert/README.md` |
+| `MCA/ki_generiert/` | `pv_yield_polygons.py`, `wind_flh_grid.py`, `topography_grid.py` (ersetzen frühere QGIS-Schritte), `water_stress_aqueduct.py` (Wasserstress nach Aqueduct, seit 27.11.2026) | `MCA/ki_generiert/README.md` |
 | `Cost_analysis/ki_generiert/` | `00b_era5_merge_months.py`, `00c_era5_sample_reference_points.py`, `00d_era5_convert_to_pv_and_wind_profiles.py` (ERA5-Profile), `01b_flh_re.py` (Volllaststunden der Referenzpunkte), `01c_cell_flh_re.py` (PV/Wind je Zelle) | `Cost_analysis/ki_generiert/README.md` |
 
 **Vorhandene Skripte, die Claude am 05.11.2026 inhaltlich geändert hat** (Diff in Git):
@@ -278,7 +272,7 @@ Neue Skripte, die Claude (Claude Code) geschrieben hat, liegen in eigenen Untero
 
 Vollständig und mit Status in `Fehlerprotokoll_Code.md` (Code) und `Fehlerprotokoll_Paper.md` (Manuskript); die Nummern gelten über beide Dateien. Die wichtigsten im Code:
 
-1. **Oberflächenwasser:** wird seit 17.11.2026 nach der Fließakkumulation (MERIT Hydro `upa`) verteilt (Nr. 110). Offen: Fließweg, Verluste, echte Einzugsgebiete (Nr. 113) und die Wassergrößen je Gebiet (Nr. 116).
+1. **Wasser:** Aqueduct bildet keine Überleitungen ab; die Moulouya gilt dort als wenig gestresst, in den offiziellen Bilanzen im Defizit. Küstenzellen bekommen pauschal 100 (Entsalzung), ohne Schutzgebiete oder Sole zu prüfen.
 2. **Herkunft unbekannt:** Die Küstenlinie stammt aus QGIS ohne erhaltene Quelle, siehe `data/raw/origin_unknown/README.md`.
 3. **Windprofile ohne Parkverluste:** Die ERA5-Windprofile sind auf die Brutto-Kapazitätsfaktoren des Global Wind Atlas kalibriert, PV enthält 10 % Verluste (Nr. 117).
 4. **Ein Wetterjahr:** Die Profile beruhen nur auf 2019 (Nr. 7).

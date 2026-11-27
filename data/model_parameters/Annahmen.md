@@ -52,20 +52,17 @@ Offene Fragen zu Quellen und Werten stehen im Fehlerprotokoll (Nummer in der let
 
 ## 5. Wasser
 
+Seit 27.11.2026 Wasserstress nach WRI Aqueduct 4.0 statt eigener Wasserkette. Die früheren Annahmen (Dargebot und Verbrauch je Einzugsgebiet, Rückgang 2050, 50/50-Score) stehen im Git-Tag `stand-vor-aqueduct`.
+
 | Annahme | Wert | Wo | Quelle / Begründung | Ablage | Nr. |
 |---|---|---|---|---|---|
-| Oberflächenwasser je Einzugsgebiet 2025 [Mio. m³/a] | Sahara 390, Loukkos 3.600, Moulouya 1.610, Sebou 5.560, Bouregreg 850, Oum Er-Rbia 3.315, Tensift 800, Südatlas 626, Souss-Massa 1.444 | `MCA/water_exploitable_sw.py:42–50` | Benzougagh et al. 2024 (`Benzougagh2024Chapter`), Tab. 1, S. 228, Spalte „Flow“ (Abfluss, nicht „Exploitable potential“) | Code | 115, 116 |
-| Verteilung des Oberflächenwassers im Einzugsgebiet | nach summierten Fließrichtungs-Codes je Zelle | `MCA/water_exploitable_sw.py:57–58` | Methode offen, mit Prof abstimmen | Methode | 110, 113 |
-| Grundwasser je Einzugsgebiet 2025 [Mio. m³/a] | Sahara 18, Loukkos 110, Moulouya 462, Sebou 1.143, Bouregreg 146, Oum Er-Rbia 457, Tensift 753, Südatlas 208 + 323, Souss-Massa 646 | `MCA/water_exploitable_gw.py:57–65` | Hssaisoune et al. 2020 (`Hssaisoune2020Geosciences`), Tab. 1, S. 5, Spalte „Mobilized“ (Entnahme, nicht „Exploitable“) | Code | 115, 116 |
-| Verteilung des Grundwassers | gleichmäßig je Fläche über den Grundwasserleitern im Einzugsgebiet | `MCA/water_exploitable_gw.py` | BGS Africa Groundwater Atlas | Methode | |
-| Wasserverbrauch gesamt [Mrd. m³/a] | 2025: 15,9; 2050: 24,223 | `MCA/water_consumption.py:74` | 2025: Hssaisoune et al. 2020, Tab. 2, S. 10 (Mittel 2010–2017); 2050: Hellegers et al. 2013 (`Hellegers2013JHydrol`), Tab. 1, S. 65 (2040–2050) | Code | 115 |
-| Sektoranteile Landwirtschaft / Städte / Industrie | 2025: 87 / 10,4 / 2,6 %; 2050: 75 / 22,3 / 2,7 % | `MCA/water_consumption.py:70–72` | 2025: Hssaisoune Tab. 2 ergibt 88,1 / 9,4 / 2,5 %; 2050: Hellegers Tab. 1, S. 65 (75,0 / 22,2 / 2,7 %) | Code | 115 |
-| Verteilung Agrarwasser | nach für Bewässerung ausgerüsteter Fläche (Global AEI, Stand 2020, Szenario GMIA base), 2050 gleich | `MCA/water_consumption.py`, `MCA/ki_generiert/irrigation_grid.py` | Kebede et al. 2025; Mehta et al. 2024 | Methode | 31 |
-| Verteilung Stadt- und Industriewasser | nach Fläche GlobCover 190 bzw. OSM `industrial` | `MCA/water_consumption.py:81–83` | Festlegung im Projekt | Methode | |
-| Wasserdargebot 2050 [Mio. m³/a] | gesamt 8.535 = Grundwasser 1.636 + Oberflächenwasser 6.899 | `MCA/water_forecast.py:81, 101, 106` | Hellegers et al. 2013, Tab. 1, S. 65 (2040–2050, mittlere Klimaprojektion); wird absolut statt relativ angewendet | Code | 77, 115, 116 |
-| Verteilung des Rückgangs 2050 | nach klimatischer Wasserbilanz je Zelle | `MCA/water_forecast.py` | Gumus et al. 2024 (`Gumus2024JEnvMan`), Fig. 3, S. 7: Karten Niederschlag und PET, Near Future 2025–2050, SSP2-4.5; Klassen-Polygone mit Klassenmitten, vermutlich von den Autoren bereitgestellt | Methode | 36, Korrekturplan F-23 |
-| Wasser-Score | 50 % Dargebot + 50 % Überschuss (Dargebot − Verbrauch), je min-max; 2050 mit 2025 als Maßstab | `MCA/water_net.py:54–57`, `MCA/water_forecast.py:128–132` | Festlegung im Projekt | Code | 70 |
-| Küstenzellen | Wasser-Score pauschal **100** (Entsalzung möglich) | `MCA/water_net.py:68`, `MCA/water_forecast.py:143` | Planungsannahme | Code | 69 |
+| Was das Kriterium misst | Wasserstress (Entnahme ÷ erneuerbares Dargebot), also Konkurrenz um Wasser, nicht die Wassermenge | `MCA/ki_generiert/water_stress_aqueduct.py` | WRI Aqueduct 4.0 (Kuzma et al. 2023); Festlegung im Projekt (27.11.2026) | Methode | |
+| Wasserstress 2025 | Aqueduct `bws_score` (0–5), Basis 1979–2019 | `water_stress_aqueduct.py` | Kuzma et al. 2023 | Daten | |
+| Wasserstress 2050 | Aqueduct `bau50_ws_x_s`, Szenario business as usual (SSP3-7.0) | `water_stress_aqueduct.py` | Kuzma et al. 2023; Szenario Festlegung im Projekt (Alternativen `opt50`, `pes50`) | Daten | |
+| Wasser-Score | 100 × (5 − Bewertung) / 5; feste Klassen, keine Min-max-Skalierung | `water_stress_aqueduct.py` | Festlegung im Projekt | Methode | |
+| Klasse „arid and low water use“ | Bewertung 5 → **0 Punkte** (kein nutzbares lokales Süßwasser) | `water_stress_aqueduct.py` | Festlegung im Projekt (27.11.2026) | Methode | |
+| Zuordnung zur Zelle | flächengewichteter Mittelwert über die berührten Teileinzugsgebiete; „No Data“ zählt nicht | `water_stress_aqueduct.py` | Festlegung im Projekt | Methode | |
+| Küstenzellen | Wasser-Score pauschal **100** (Entsalzung möglich), Abstand zur Küstenlinie ≤ 1 m | `water_stress_aqueduct.py` | Planungsannahme; genauere Bewertung der Küste geplant | Code | 69, 111 |
 
 ## 6. Landnutzung 2050
 
@@ -87,5 +84,5 @@ Alle Kosten-, Wirkungsgrad- und Lebensdauerwerte stehen in **`model_parameters.c
 | Stromquelle | günstigste Zelle inkl. HGÜ-Kosten; bei eigener Zelle keine Netzkosten | `Cost_analysis/04_…py:318–321` | Danish Energy Agency (2025) | Methode | 45, 48, 63 |
 | Netz und Pipeline | Anteil an gemeinsamer Infrastruktur (Konglomerat), Luftlinie | `Cost_analysis/04_…py` | Festlegung im Projekt | Methode | 49, 63 |
 | Pipeline-Kompression und Transportverluste | nicht berücksichtigt (vereinfachtes System) | – | Festlegung im Projekt | Methode | 49 |
-| Wasserbezug | Oberflächenwasser → Grundwasser → Entsalzung (nur Küstenzelle) → Transport aus nächster Zelle mit Wasser | `Cost_analysis/04_…py:339–380` | Festlegung im Projekt | Methode | |
+| Wasserkosten | **nicht enthalten** (seit 27.11.2026); im letzten Lauf mit Wasser im Mittel 0,13 bzw. 0,16 €/MWh_H2, < 0,4 % der LCOH. Die Wasserparameter in `model_parameters.csv` (Preise, 17,5 kg/kg) bleiben für die geplante Bewertung der Entsalzung stehen, werden aber nicht gelesen | `Cost_analysis/04_…py` (Kopf) | Festlegung im Projekt | Methode | |
 | Hafen | nächster Industriehafen (Liste 2025 und 2050) | `data/raw/infrastructure/` | Festlegung im Projekt | Methode | |

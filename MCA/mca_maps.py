@@ -4,7 +4,7 @@ MCA-Endergebnis: gewichteter Eignungs-Score 2025 und 2050 plus Karten.
 
 Liest alle Kriterien-CSVs aus ``data/interim/mca_criteria/``, skaliert sie auf 0–100
 (Landwirtschaft und Stadt invertiert; Wasser und Nicht-Konflikt sind bereits
-skaliert), gewichtet sie mit den Gewichten aus ``data/model_parameters/mca_weights.csv`` und multipliziert die
+skaliert, Wasser aus ki_generiert/water_stress_aqueduct.py), gewichtet sie mit den Gewichten aus ``data/model_parameters/mca_weights.csv`` und multipliziert die
 Summe mit der No-Go-Maske. Minimum und Maximum der Skalierung kommen nur aus den zulässigen
 Zellen, nicht aus den No-Go-Zellen (seit 24.11.2026, Fehlerprotokoll Nr. 74).
 Für 2050 ändern sich nur Landnutzung und Wasser.
@@ -23,8 +23,9 @@ Ausgaben:
 
 Hinweise:
     - Gewichte und Tortendiagramm kommen aus ``mca_weights.csv`` (bis 06.11.2026 fest im Code,
-      das Tortendiagramm mit abweichenden Werten, Fehlerprotokoll Nr. 26). Wasser ist im
-      Diagramm wie im Paper in Grund- und Oberflächenwasser zu je halbem Gewicht geteilt.
+      das Tortendiagramm mit abweichenden Werten, Fehlerprotokoll Nr. 26). Wasser ist seit
+      27.11.2026 ein Kriterium (Wasserstress nach Aqueduct), vorher im Diagramm in Grund- und
+      Oberflächenwasser zu je halbem Gewicht geteilt.
     - Die Straßengewichte werden über den Spaltennamen von results_accessibility.csv zugeordnet.
     - ``plt.show()`` blockiert ohne grafische Oberfläche (``MPLBACKEND=Agg`` setzen).
     - Direkt in VS Code oder aus beliebigem Arbeitsordner starten: ``python mca_maps.py``
@@ -95,7 +96,7 @@ df_agriculture = pd.read_csv('../data/interim/mca_criteria/results_agriculture.c
 df_urban = pd.read_csv('../data/interim/mca_criteria/results_urban.csv')
 df_industrie = pd.read_csv('../data/interim/mca_criteria/results_industrie.csv')
 df_rural = pd.read_csv('../data/interim/mca_criteria/results_rural.csv')
-df_water = pd.read_csv('../data/interim/mca_criteria/results_water_res_available.csv')
+df_water = pd.read_csv('../data/interim/mca_criteria/results_water_stress.csv')
 df_non_conflict_areas = pd.read_csv('../data/interim/mca_criteria/results_non_conflict_areas.csv')
 
 df_nogo_zones = pd.read_csv('../data/interim/mca_criteria/results_nogo_zones.csv')
@@ -104,10 +105,10 @@ df_nogo_zones = pd.read_csv('../data/interim/mca_criteria/results_nogo_zones.csv
 df_agriculture_2050 = pd.read_csv('../data/interim/mca_criteria/results_agriculture_2050.csv')
 df_urban_2050 = pd.read_csv('../data/interim/mca_criteria/results_urban_2050.csv')
 df_rural_2050 = pd.read_csv('../data/interim/mca_criteria/results_rural_2050.csv')
-df_water_2050 = pd.read_csv('../data/interim/mca_criteria/results_water_res_availabil_2050.csv')
+df_water_2050 = pd.read_csv('../data/interim/mca_criteria/results_water_stress_2050.csv')
 
 # Scale results.
-# Water and non conflict already scored (Wasser 2050 nutzt dort schon das Maximum von 2025 als Maßstab)
+# Water and non conflict already scored (Wasser: feste Aqueduct-Klassen, 2025 und 2050 direkt vergleichbar)
 allowed = df_nogo_zones['NoGo'] == 1     # zulässige Zellen, nur sie bestimmen Minimum und Maximum
 
     # PV Yeald and wind flh. If high, then high score.
@@ -148,7 +149,7 @@ dict_results = {'avg_pv_yeald': df_pv_yeald.values.flatten(),
                          'urban_zone_share': df_urban.values.flatten(),
                          'industrial_zone_share': df_industrie.values.flatten(),
                          'rural_zone_share': df_rural.values.flatten(),
-                         'water_avalibility': df_water.values.flatten(),
+                         'water_stress': df_water.values.flatten(),
                          'non_conflict_areas': df_non_conflict_areas.values.flatten()}
 df_results = pd.DataFrame(dict_results)
 
@@ -166,7 +167,7 @@ dict_results_2050 = {'avg_pv_yeald': df_pv_yeald.values.flatten(),
                          'urban_zone_share': df_urban_2050.values.flatten(),
                          'industrial_zone_share': df_industrie.values.flatten(),
                          'rural_zone_share': df_rural_2050.values.flatten(),
-                         'water_avalibility': df_water_2050.values.flatten(),
+                         'water_stress': df_water_2050.values.flatten(),
                          'non_conflict_areas': df_non_conflict_areas.values.flatten()}
 df_results_2050 = pd.DataFrame(dict_results_2050)
 
@@ -255,22 +256,16 @@ plt.show()
 df_weights = pd.read_csv('../data/model_parameters/mca_weights.csv')
 df_weights = df_weights[df_weights['group'] == 'main']
 
-colors_by_criterion = {'water_avalibility': 'deepskyblue', 'non_conflict_areas': 'lightcoral',
+colors_by_criterion = {'water_stress': 'deepskyblue', 'non_conflict_areas': 'lightcoral',
                        'industrial_zone_share': 'orange', 'avg_windpower': 'limegreen',
                        'accessibility': 'plum', 'avg_pv_yeald': 'yellow', 'rural_zone_share': 'sandybrown',
                        'agricultural_land_share': 'green', 'urban_zone_share': 'gray'}
 
 labels, sizes, colors = [], [], []
 for _, row in df_weights.iterrows():
-    if row['criterion'] == 'water_avalibility':
-        # The paper shows water as ground and surface water with half the weight each.
-        labels += ['Ground Water Availability', 'Surface Water Availability']
-        sizes += [row['weight'] * 100 / 2, row['weight'] * 100 / 2]
-        colors += ['deepskyblue', 'lightskyblue']
-    else:
-        labels.append(row['label_en'])
-        sizes.append(row['weight'] * 100)
-        colors.append(colors_by_criterion[row['criterion']])
+    labels.append(row['label_en'])
+    sizes.append(row['weight'] * 100)
+    colors.append(colors_by_criterion[row['criterion']])
 
 fig, ax = plt.subplots(figsize=(10, 6))
 wedges, texts, autotexts = ax.pie(

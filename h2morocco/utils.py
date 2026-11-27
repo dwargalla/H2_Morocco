@@ -32,7 +32,7 @@ def read_mca_weights(group):
 
     Beispiel:
         weights = read_mca_weights('main')
-        weight_water = weights['water_avalibility']
+        weight_water = weights['water_stress']
     """
     df = pd.read_csv(MCA_WEIGHTS_CSV)
     df_group = df[df['group'] == group]

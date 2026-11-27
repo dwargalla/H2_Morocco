@@ -17,7 +17,7 @@ Eingaben:
 Ausgaben:
     data/interim/landuse/morocco_landuse_2050.shp            Landnutzung 2050, genutzt von
                                              agriculture.py, urban_zone.py,
-                                             rural_zone.py, water_consumption.py
+                                             rural_zone.py
 
 Hinweise:
     - Die Faktoren 1,13–2,4 sind das Wachstum der versiegelten Fläche der untersuchten

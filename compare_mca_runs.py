@@ -63,8 +63,8 @@ CRITERIA_LABELS = {
     'results_rural.csv':                    'Ländlich 2025',
     'results_rural_2050.csv':               'Ländlich 2050',
     'results_industrie.csv':                'Industrie',
-    'results_water_res_available.csv':      'Wasser 2025',
-    'results_water_res_availabil_2050.csv': 'Wasser 2050',
+    'results_water_stress.csv':             'Wasser 2025',
+    'results_water_stress_2050.csv':        'Wasser 2050',
     'results_non_conflict_areas.csv':       'Nicht-Konflikt',
     'results_nogo_zones.csv':               'No-Go-Maske',
 }
