@@ -127,7 +127,7 @@ Die Gewichte stehen in `data/model_parameters/mca_weights.csv` (Hauptkriterien u
 | Landwirtschaftsanteil | 1,94 % | `agriculture.py` | Anteil Ackerfläche (GlobCover) | hoch = **schlecht** |
 | Stadtflächenanteil | 1,48 % | `urban_zone.py` | Anteil Siedlungsfläche (GlobCover-Klasse 190) | hoch = **schlecht** |
 
-**No-Go-Maske** (`no_go_zones.py`): Eine Zelle wird ausgeschlossen (0), wenn mindestens 50 % ihrer Fläche Militär-, Naturschutz- oder Erholungsgebiet sind (OSM) oder wenn sie aufgrund der Topografie ausgeschlossen ist (`ToPo_1500.shp`).
+**No-Go-Maske** (`no_go_zones.py`): Eine Zelle wird ausgeschlossen (0), wenn mindestens 50 % ihrer Fläche Militär-, Naturschutz- oder Erholungsgebiet sind (OSM) oder wenn sie aufgrund der Topografie ausgeschlossen ist (`ToPo_1500.shp`). Seit 27.11.2026 sind auch Splitterzellen unter 1 km² am Rand ausgeschlossen (48 Zellen).
 
 ### Was sich zwischen 2025 und 2050 ändert
 

@@ -1,4 +1,4 @@
-"""Markiert Zellen, in denen nicht gebaut werden darf (Militär, Naturschutz, Gebirge).
+"""Markiert Zellen, in denen nicht gebaut werden darf (Militär, Naturschutz, Gebirge, Splitterzellen).
 
 No-Go-Maske der MCA (1 = zulässig, 0 = ausgeschlossen).
 
@@ -6,6 +6,9 @@ Eine Zelle wird ausgeschlossen, wenn mindestens 50 % ihrer Fläche von
 OSM-Flächen der Klassen ``military``, ``nature_reserve`` oder
 ``recreation_ground`` bedeckt sind, oder wenn sie laut Topografie-Layer
 ausgeschlossen ist (``NoGo`` = 0). Beide Masken werden per Minimum kombiniert.
+Außerdem werden Splitterzellen unter 1 km² ausgeschlossen (seit 27.11.2026, Fehlerprotokoll
+Nr. 75): Das sind 48 Zellen am Rand des Rasters, die an Grenze oder Küste fast ganz
+abgeschnitten sind. In ihnen sind Flächenanteile und Dichten nicht aussagekräftig.
 
 Eingaben:
     data/interim/grid/grid_morocco_clear.shp
@@ -35,6 +38,8 @@ import numpy as np
 import pandas as pd
 
 from custom import list_index
+
+MIN_CELL_AREA_KM2 = 1   # kleinere Splitterzellen sind nicht zulässig (Fehlerprotokoll Nr. 75)
 
 # Data
     # Current potential
@@ -71,6 +76,11 @@ for i in range(len(gdf_grid)):
 array_nogo = np.array(list_nogo)
 array_nogo = np.minimum(array_nogo, gdf_topo_utm29n['NoGo'])
 
-df_nogo_zones = pd.DataFrame(data = array_nogo)
+    # Splitterzellen am Rand: Fläche unter MIN_CELL_AREA_KM2 → nicht zulässig
+cell_area_km2 = gdf_grid.to_crs("EPSG:32629").area / 1e6
+array_nogo = np.where(cell_area_km2 < MIN_CELL_AREA_KM2, 0, array_nogo)
+print(f'Ausgeschlossen: {(array_nogo == 0).sum()} Zellen, davon {(cell_area_km2 < MIN_CELL_AREA_KM2).sum()} Splitterzellen unter {MIN_CELL_AREA_KM2} km²')
+
+df_nogo_zones = pd.DataFrame({'NoGo': array_nogo})
 
 df_nogo_zones.to_csv('../data/interim/mca_criteria/results_nogo_zones.csv', index=False)
