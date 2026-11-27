@@ -62,15 +62,8 @@ gdf_grid_morocco        = gpd.read_file('../data/interim/grid/grid_morocco_clear
 df_res_2025             = pd.read_csv(run_dir / 'results_cost_2025.csv')
 df_res_2050             = pd.read_csv(run_dir / 'results_cost_2050.csv')
 
-theme_rating = 'jet'
+theme_rating = 'viridis_r'   # perzeptuell gleichmäßig; günstig = gelb (bis 24.11.2026 'jet', Fehlerprotokoll Nr. 84)
 theme_diff   = 'OrRd_r'
-
-# Beispiel-Koordinate
-y_limit = 3.15e6
-
-# Filter: alle Objekte, deren Geometrie-Zentrum südlicher liegt
-gdf_south = gdf_grid_morocco[gdf_grid_morocco.geometry.centroid.y < y_limit]
-gdf_north = gdf_grid_morocco[gdf_grid_morocco.geometry.centroid.y >= y_limit]
 
 # Costs 2025
 fig, ax = plt.subplots(figsize=(15, 10))

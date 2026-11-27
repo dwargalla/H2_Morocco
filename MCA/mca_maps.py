@@ -189,13 +189,17 @@ if not os.getenv('CARTO_API_KEY'):
     raise SystemExit('CARTO_API_KEY fehlt: .env.example nach .env kopieren und Key eintragen.')
 basemap = cx.providers.CartoDB.Positron(apikey=os.getenv('CARTO_API_KEY'))
 
-theme_rating = 'jet_r'
+theme_rating = 'viridis'     # perzeptuell gleichmäßig; gut geeignet = gelb (bis 24.11.2026 'jet_r', Fehlerprotokoll Nr. 84)
 theme_diff   = 'RdBu'      # rot = schlechter, blau = besser, weiß = keine Änderung
+
+# Gemeinsame Farbskala für die Karten 2025 und 2050, damit gleiche Farbe gleiche Punktzahl heißt
+map_vmin = min(df_mca_morocco.min(), df_mca_morocco_2050.min())
+map_vmax = max(df_mca_morocco.max(), df_mca_morocco_2050.max())
 
 # Map MCA 2025
 fig, ax = plt.subplots(figsize=(15, 10))
 gdf_morocco_boundary.plot(ax=ax, edgecolor='black', facecolor="none", linewidth=1)
-gdf_mca_morocco_2025.plot(ax=ax, cmap = theme_rating, column= 'Hydrogen_potential', legend=True, legend_kwds={"label": "Relativ hydrogen potential", "orientation": "vertical"})
+gdf_mca_morocco_2025.plot(ax=ax, cmap = theme_rating, vmin=map_vmin, vmax=map_vmax, column= 'Hydrogen_potential', legend=True, legend_kwds={"label": "Relative hydrogen potential", "orientation": "vertical"})
 cx.add_basemap(ax, crs=gdf_mca_morocco_2025.crs, source=basemap)
 plt.axis('off')
 cbar_ax = fig.axes[-1]
@@ -209,7 +213,7 @@ plt.show()
 # Map MCA 2050
 fig, ax = plt.subplots(figsize=(15, 10))
 gdf_morocco_boundary.plot(ax=ax, edgecolor='black', facecolor="none", linewidth=1)
-gdf_mca_morocco_2050.plot(ax=ax, cmap = theme_rating, column= 'Hydrogen_potential', legend=True, legend_kwds={"label": "Relativ hydrogen potential", "orientation": "vertical"})
+gdf_mca_morocco_2050.plot(ax=ax, cmap = theme_rating, vmin=map_vmin, vmax=map_vmax, column= 'Hydrogen_potential', legend=True, legend_kwds={"label": "Relative hydrogen potential", "orientation": "vertical"})
 cx.add_basemap(ax, crs=gdf_mca_morocco_2050.crs, source=basemap)
 plt.axis('off')
 cbar_ax = fig.axes[-1]
@@ -236,7 +240,7 @@ print(f"MCA-Änderung 2050 − 2025: min {gdf_mca_morocco_diff['Hydrogen_potenti
 fig, ax = plt.subplots(figsize=(15, 10))
 gdf_morocco_boundary.plot(ax=ax, edgecolor='black', facecolor="none", linewidth=1)
 gdf_mca_morocco_diff.plot(ax=ax, vmin=-max_change, vmax=max_change, cmap=theme_diff, column= 'Hydrogen_potential', legend=True, alpha=gdf_mca_morocco_diff['alpha'],
-                          legend_kwds={"label": "Relativ change in hydrogen potential", "orientation": "vertical"})
+                          legend_kwds={"label": "Relative change in hydrogen potential", "orientation": "vertical"})
 cx.add_basemap(ax, crs=gdf_mca_morocco_2025.crs, source=basemap)
 plt.axis('off')
 cbar_ax = fig.axes[-1]
