@@ -63,6 +63,20 @@ def inverted_min_max_scale(df, allowed):
     """Skaliert jede Spalte invertiert auf 0–1 (Maximum → 0, Minimum → 1 der zulässigen Zellen)."""
     return min_max_scale(-df, allowed)
 
+# Kriterien, die sich bis 2050 ändern, bekommen für beide Jahre dieselben Grenzen (Minimum und
+# Maximum über 2025 und 2050 zusammen). So sind die Punkte beider Jahre direkt vergleichbar
+# (Fehlerprotokoll Nr. 28; bis 24.11.2026 hatte jedes Jahr seine eigene Skala).
+def min_max_scale_both_years(df_2025, df_2050, allowed):
+    """Skaliert 2025 und 2050 linear auf 0–1 mit Minimum und Maximum über beide Jahre (zulässige Zellen)."""
+    both_years = pd.concat([df_2025[allowed], df_2050[allowed]])
+    low = both_years.min()
+    high = both_years.max()
+    return (df_2025 - low)/(high - low), (df_2050 - low)/(high - low)
+
+def inverted_min_max_scale_both_years(df_2025, df_2050, allowed):
+    """Wie min_max_scale_both_years, aber invertiert (Maximum → 0, Minimum → 1)."""
+    return min_max_scale_both_years(-df_2025, -df_2050, allowed)
+
 # Grid morocco
 gdf_morocco_boundary    = gpd.read_file('../data/raw/boundaries/morocco_Morocco_Country_Boundary.shp').to_crs("EPSG:32629")
 gdf_mca_morocco_2025 = gpd.read_file('../data/interim/grid/grid_morocco_clear.shp').to_crs("EPSG:32629")
@@ -93,14 +107,17 @@ df_rural_2050 = pd.read_csv('../data/interim/mca_criteria/results_rural_2050.csv
 df_water_2050 = pd.read_csv('../data/interim/mca_criteria/results_water_res_availabil_2050.csv')
 
 # Scale results.
-# Water and non conflict already scored
+# Water and non conflict already scored (Wasser 2050 nutzt dort schon das Maximum von 2025 als Maßstab)
 allowed = df_nogo_zones['NoGo'] == 1     # zulässige Zellen, nur sie bestimmen Minimum und Maximum
 
-    # PV Yeald. If high, then high score
-df_pv_yeald = min_max_scale(df_pv_yeald, allowed)*100
+    # PV Yeald and wind flh. If high, then high score.
+    # Zellen ohne Daten (Wert 0, nur Splitterzellen am Rand) bestimmen die Skala nicht mit
+    # und bekommen 0 Punkte (Fehlerprotokoll Nr. 24; bis 24.11.2026 war ihre 0 das Minimum).
+has_pv_data = df_pv_yeald.iloc[:, 0] > 0
+df_pv_yeald = min_max_scale(df_pv_yeald, allowed & has_pv_data).clip(lower=0)*100
 
-    # Wind flh. If high, then high score
-df_wind_flh = min_max_scale(df_wind_flh, allowed)*100
+has_wind_data = df_wind_flh.iloc[:, 0] > 0
+df_wind_flh = min_max_scale(df_wind_flh, allowed & has_wind_data).clip(lower=0)*100
 
     # Accessibility. If high, then high score
 df_accessibility = min_max_scale(df_accessibility, allowed)
@@ -109,19 +126,19 @@ df_accessibility = df_accessibility*100*pd.Series(dict_weights_roads)    # weigh
 ds_accessibility_sum = df_accessibility.sum(axis=1).astype(float)
 
     # Agriculture, area share of agricultural land. If high, then low score
-df_agriculture = inverted_min_max_scale(df_agriculture, allowed)*100
-df_agriculture_2050 = inverted_min_max_scale(df_agriculture_2050, allowed)*100
+df_agriculture, df_agriculture_2050 = inverted_min_max_scale_both_years(df_agriculture, df_agriculture_2050, allowed)
+df_agriculture, df_agriculture_2050 = df_agriculture*100, df_agriculture_2050*100
 
     # Urban areas, area share of urban land. If high, then low score
-df_urban = inverted_min_max_scale(df_urban, allowed)*100
-df_urban_2050 = inverted_min_max_scale(df_urban_2050, allowed)*100
+df_urban, df_urban_2050 = inverted_min_max_scale_both_years(df_urban, df_urban_2050, allowed)
+df_urban, df_urban_2050 = df_urban*100, df_urban_2050*100
 
     # Industrie, area share of industrial land. If high, then high score
 df_industrie = min_max_scale(df_industrie, allowed)*100
 
     # Rural areas, area share of rural land. If high, then high score
-df_rural = min_max_scale(df_rural, allowed)*100
-df_rural_2050 = min_max_scale(df_rural_2050, allowed)*100
+df_rural, df_rural_2050 = min_max_scale_both_years(df_rural, df_rural_2050, allowed)
+df_rural, df_rural_2050 = df_rural*100, df_rural_2050*100
 
 # Results 2025
 dict_results = {'avg_pv_yeald': df_pv_yeald.values.flatten(), 
