@@ -21,7 +21,7 @@ Ausgaben:
 
 Hinweise:
     - In ``mca_maps.py`` wird der gewichtete Score mit dieser Maske multipliziert.
-      Die Kostenanalyse verwendet die Maske nicht (Korrekturplan F-25).
+      Seit 27.11.2026 schließt auch die Kostenanalyse diese Zellen aus (Fehlerprotokoll Nr. 54).
     - Direkt in VS Code oder aus beliebigem Arbeitsordner starten: ``python no_go_zones.py``
 """
 

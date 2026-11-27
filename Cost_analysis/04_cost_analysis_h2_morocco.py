@@ -17,6 +17,9 @@ Betrachtet einen 100-MW-PEM-Elektrolyseur. Ablauf:
        (Strom + Elektrolyse + Netz über die Entfernung + Pipeline zum Hafen).
        Übertragungsverluste erhöhen den Strombedarf am Erzeugungsort.
        Eigenversorgung (Distanz 0) kostet kein Netz.
+    No-Go-Zellen der MCA (Schutzgebiete, Militär, Gebirge, Splitterzellen unter 1 km²) sind
+    seit 27.11.2026 ausgeschlossen, als Standort des Elektrolyseurs und als Produktionszelle
+    (Fehlerprotokoll Nr. 54). Ihre Zeilen bleiben in den Ergebnissen, aber leer.
     Wasserkosten sind seit 27.11.2026 nicht mehr enthalten: Sie lagen im letzten Lauf mit
     Wasser unter 0,2 €/MWh_H2 (< 0,4 % der LCOH). Der alte Rechenweg (Oberflächenwasser →
     Grundwasser → Entsalzung → Transport) steht im Git-Tag ``stand-vor-aqueduct``.
@@ -28,12 +31,13 @@ Eingaben:
     data/interim/re_profiles/data_re_flh_electrolyzer_{2025,2050}.shp   aus 03_assignment_re_data.py (Auslegung je Jahr)
     data/interim/re_profiles/flh_re.csv                     aus ki_generiert/01b_flh_re.py
     data/interim/re_profiles/cell_flh_re.csv                FLH_PV, FLH_Wind je Zelle, aus ki_generiert/01c_cell_flh_re.py
+    data/interim/mca_criteria/results_nogo_zones.csv        No-Go-Maske der MCA (1 = zulässig), aus MCA/no_go_zones.py
 
 Ausgaben (je Lauf ein neuer Ordner, siehe h2morocco/runs.py):
     results/runs/<Datum>_<Uhrzeit>_<Commit>[-dirty]_cost/
         results_cost_2025.csv, results_cost_2050.csv   je Zelle: Produktionszelle, FLH,
                                  Kostenanteile (Elektrolyse, EE, Netz, Pipeline),
-                                 LCOH in €/MWh_H2 und Länge der HGÜ-Leitung
+                                 LCOH in €/MWh_H2 und Länge der HGÜ-Leitung; No-Go-Zellen leer
         run_info.json, model_parameters.csv, changes.patch, FLH_electrolyzer_{2025,2050}.csv
                                  Codestand, Parameter und Auslegung dieses Laufs
     Optional: --note "was geändert wurde"
@@ -146,6 +150,8 @@ pv_capacity_2050            = gdf_ref_points_2050['PV_ratio']   * electrolyzer_c
 wind_capacity_2050          = gdf_ref_points_2050['Wind_ratio'] * electrolyzer_capacity   # [MW] je Referenzpunkt
 df_ref_points_flh           = pd.read_csv('../data/interim/re_profiles/flh_re.csv')    # FLH PV und Wind je Referenzpunkt
 df_cell_flh                 = pd.read_csv('../data/interim/re_profiles/cell_flh_re.csv')      # FLH PV und Wind je Zelle
+    # No-Go-Maske der MCA: nur zulässige Zellen kommen als Standort und als Stromquelle in Frage
+is_allowed_cell             = pd.read_csv('../data/interim/mca_criteria/results_nogo_zones.csv')['NoGo'] == 1
 
 
 ############################################################
@@ -299,6 +305,10 @@ def h2_cost_per_cell(year, electrolyzer_annual_cost, electrolyzer_efficiency, co
         if i % 200 == 0:
             print(f'{year}: Berechnung für Zelle {i} von {len(gdf_grid)}')
 
+        # No-Go-Zelle: kein Elektrolyseur, Zeile bleibt leer
+        if not is_allowed_cell[i]:
+            continue
+
         # HGÜ von jeder möglichen Produktionszelle j zur Zelle i [€/a].
         # Verluste: Zelle j muss 1/(1 - Verlust) so viel Strom erzeugen; Mehrkosten = EE-Kosten × Verlust/(1 - Verlust).
         distance_km = df_distance_km.iloc[:, i].to_numpy()
@@ -311,6 +321,7 @@ def h2_cost_per_cell(year, electrolyzer_annual_cost, electrolyzer_efficiency, co
         # H2-Kosten je MWh_h2 für Zelle i, wenn sie aus jeder möglichen Produktionszelle versorgt wird
         cost_per_source_cell = ((electrolyzer_annual_cost + grid_cost + cost_re_cells + df_h2_pipeline_cost.iat[i, 0])
                                 /(flh_cells*electrolyzer_capacity*electrolyzer_efficiency))
+        cost_per_source_cell = cost_per_source_cell[is_allowed_cell.values]   # nur zulässige Produktionszellen
         source_cell      = cost_per_source_cell.idxmin()  # günstigste Produktionszelle
         lcoh             = cost_per_source_cell.min()     # €/MWh_h2
         h2_production_mwh = (flh_cells*electrolyzer_capacity*electrolyzer_efficiency).loc[source_cell]    # MWh_h2

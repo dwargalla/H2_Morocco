@@ -64,11 +64,14 @@ df_res_2050             = pd.read_csv(run_dir / 'results_cost_2050.csv')
 
 theme_rating = 'viridis_r'   # perzeptuell gleichmäßig; günstig = gelb (bis 24.11.2026 'jet', Fehlerprotokoll Nr. 84)
 theme_diff   = 'OrRd_r'
+# No-Go-Zellen haben keine Kosten (leer in results_cost_*.csv) und werden schwarz gezeichnet, wie in den MCA-Karten
+nogo_style = {'color': 'black'}
 
 # Costs 2025
 fig, ax = plt.subplots(figsize=(15, 10))
 gdf_morocco_boundary.plot(ax=ax, edgecolor='black', facecolor="none", linewidth=2)
-gdf_grid_morocco.plot(ax=ax, cmap=theme_rating, column=df_res_2025['LCOH_2025 [EUR/MWh_h2]'], legend=True, legend_kwds={"label": r"$\mathrm{[€/MWh_{H_2}]}$", "orientation": "vertical"})
+gdf_grid_morocco.plot(ax=ax, cmap=theme_rating, column=df_res_2025['LCOH_2025 [EUR/MWh_h2]'], legend=True, legend_kwds={"label": r"$\mathrm{[€/MWh_{H_2}]}$", "orientation": "vertical"},
+                      missing_kwds=nogo_style)
 cx.add_basemap(ax, crs=gdf_morocco_boundary.crs, source=basemap)
 plt.axis('off')
 cbar_ax = fig.axes[-1]
@@ -81,7 +84,8 @@ plt.show()
 # Costs 2050
 fig, ax = plt.subplots(figsize=(15, 10))
 gdf_morocco_boundary.plot(ax=ax, edgecolor='black', facecolor="none", linewidth=2)
-gdf_grid_morocco.plot(ax=ax, cmap=theme_rating, column=df_res_2050['LCOH_2050 [EUR/MWh_h2]'], legend=True, legend_kwds={"label": r"$\mathrm{[€/MWh_{H_2}]}$", "orientation": "vertical"})
+gdf_grid_morocco.plot(ax=ax, cmap=theme_rating, column=df_res_2050['LCOH_2050 [EUR/MWh_h2]'], legend=True, legend_kwds={"label": r"$\mathrm{[€/MWh_{H_2}]}$", "orientation": "vertical"},
+                      missing_kwds=nogo_style)
 cx.add_basemap(ax, crs=gdf_morocco_boundary.crs, source=basemap)
 plt.axis('off')
 cbar_ax = fig.axes[-1]

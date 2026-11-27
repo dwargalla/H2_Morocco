@@ -48,7 +48,7 @@ Offene Fragen zu Quellen und Werten stehen im Fehlerprotokoll (Nummer in der let
 | Flächenschwelle | Zelle ausgeschlossen ab **≥ 50 %** Flächenanteil der OSM-Flächen | `MCA/no_go_zones.py` | Festlegung im Projekt | Code | 37 (Paper: „more than 50 %“) |
 | Topografie | Höhenspanne in der Zelle **> 1.500 m** → No-Go | `MCA/ki_generiert/topography_grid.py:44` | Ersatz für Hangneigung | Code | 29 |
 | Splitterzellen | Zellen unter **1 km²** (48 Randzellen) sind No-Go | `MCA/no_go_zones.py` (`MIN_CELL_AREA_KM2`) | Festlegung im Projekt (27.11.2026): Flächenanteile und Dichten sind dort nicht aussagekräftig | Code | 75 |
-| No-Go nur in der MCA | Kostenanalyse rechnet auch No-Go-Zellen | `Cost_analysis/04_…py` | Festlegung im Projekt | Methode | Korrekturplan F-25 |
+| No-Go auch in den Kosten | No-Go-Zellen sind weder Standort des Elektrolyseurs noch Stromquelle; ihre Ergebniszeilen bleiben leer, in den Karten schwarz | `Cost_analysis/04_…py` | Festlegung im Projekt (27.11.2026) | Methode | 54 |
 
 ## 5. Wasser
 

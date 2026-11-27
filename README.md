@@ -127,7 +127,7 @@ Die Gewichte stehen in `data/model_parameters/mca_weights.csv` (Hauptkriterien u
 | Landwirtschaftsanteil | 1,94 % | `agriculture.py` | Anteil Ackerfläche (GlobCover) | hoch = **schlecht** |
 | Stadtflächenanteil | 1,48 % | `urban_zone.py` | Anteil Siedlungsfläche (GlobCover-Klasse 190) | hoch = **schlecht** |
 
-**No-Go-Maske** (`no_go_zones.py`): Eine Zelle wird ausgeschlossen (0), wenn mindestens 50 % ihrer Fläche Militär-, Naturschutz- oder Erholungsgebiet sind (OSM) oder wenn sie aufgrund der Topografie ausgeschlossen ist (`ToPo_1500.shp`). Seit 27.11.2026 sind auch Splitterzellen unter 1 km² am Rand ausgeschlossen (48 Zellen).
+**No-Go-Maske** (`no_go_zones.py`): Eine Zelle wird ausgeschlossen (0), wenn mindestens 50 % ihrer Fläche Militär-, Naturschutz- oder Erholungsgebiet sind (OSM) oder wenn sie aufgrund der Topografie ausgeschlossen ist (`ToPo_1500.shp`). Seit 27.11.2026 sind auch Splitterzellen unter 1 km² am Rand ausgeschlossen (48 Zellen). Dieselbe Maske gilt in der Kostenanalyse; No-Go-Zellen sind in allen Karten schwarz.
 
 ### Was sich zwischen 2025 und 2050 ändert
 
@@ -196,6 +196,8 @@ H2-Kosten [€/MWh_H2] = Σ Jahreskosten [€/a] / (Volllaststunden_Elektrolyseu
 **Wasserkosten sind seit 27.11.2026 nicht enthalten.** Im letzten Lauf mit Wasser lagen sie im Mittel bei 0,13 (2025) bzw. 0,16 €/MWh_H2 (2050), also unter 0,4 % der LCOH (Laufordner `results/runs/2026-11-25_0958_570385e-dirty_cost`).
 
 Alle Kostenannahmen (CAPEX, OPEX, Lebensdauer, Zinssatz 8 %) stehen mit Quellenangabe in `data/model_parameters/model_parameters.csv`.
+
+**No-Go-Zellen** der MCA sind seit 27.11.2026 ausgeschlossen, als Standort und als Stromquelle; ihre Zeilen in `results_cost_*.csv` bleiben leer.
 
 **Lesart:** Das Ergebnis je Zelle ist das Standortpotenzial für ein einzelnes 100-MW-Projekt, keine landesweite Ausbauplanung. Viele Zellen können dieselbe Produktionszelle wählen. **Annahme Konglomerat:** Für Stromleitung und H2-Pipeline zahlt das Projekt seinen Anteil an gemeinsamer Infrastruktur (große Trassen bzw. eine 1,7-GW_H2-Sammelleitung), keine eigene Leitung. Eine eigene Leitung wäre deutlich teurer (Pipeline etwa Faktor 4,5, Fehlerprotokoll Nr. 49).
 
