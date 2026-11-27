@@ -71,7 +71,7 @@ Offene Fragen zu Quellen und Werten stehen im Fehlerprotokoll (Nummer in der let
 
 | Annahme | Wert | Wo | Quelle / Begründung | Ablage | Nr. |
 |---|---|---|---|---|---|
-| Wachstum der Stadtflächen je Region bis 2050 | Faktor 1,13 (Casablanca-Settat) bis 2,4 (Dakhla) | `MCA/forecast_landuse.py:53–64` | Bounoua et al. 2024 (`Bounoua2024`) | Code | Korrekturplan F-24 (jährliche Raten als Gesamtfaktor) |
+| Wachstum der Stadtflächen je Region bis 2050 | Faktor 1,13 (Casablanca-Settat) bis 2,4 (Dakhla) | `MCA/forecast_landuse.py:53–64` | Bounoua et al. 2024 (`Bounoua2024`), Tab. 1 und 2: Wachstum der versiegelten Fläche der Städte je Region über rund 10 Jahre (2003/04–2013/14), einmal auf 2025–2050 angewandt (konservativ) | Code | Nr. 79 |
 | Genauigkeit der Flächenanpassung | 1 % | `MCA/forecast_landuse.py:69` | Rechentoleranz | Code | |
 
 ## 7. Kostenmodell

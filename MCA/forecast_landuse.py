@@ -20,8 +20,10 @@ Ausgaben:
                                              rural_zone.py, water_consumption.py
 
 Hinweise:
-    - Die Faktoren 1,13–2,4 stammen laut Quelle aus jährlichen Raten, werden hier
-      aber als Gesamtfaktor bis 2050 verwendet (Korrekturplan F-24).
+    - Die Faktoren 1,13–2,4 sind das Wachstum der versiegelten Fläche der untersuchten
+      Städte je Region über rund 10 Jahre (2003/04–2013/14), keine Jahresraten. Sie werden
+      bewusst einmal auf 2025–2050 angewandt, also konservativ (Fehlerprotokoll Nr. 79;
+      der Korrekturplan F-24 hielt sie fälschlich für Prozent pro Jahr).
     - Direkt in VS Code oder aus beliebigem Arbeitsordner starten: ``python forecast_landuse.py``
 """
 
@@ -64,7 +66,10 @@ dict_urbanisation_rates = {'Béni Mellal-Khénifra': 1.79,
                            'Rabat-Salé-Kénitra': 1.39,
                            'Souss-Massa': 1.27,
                            'Tanger-Tetouan-Al Hoceima': 1.44}
-# Source: "Urban Sustainability Development in Morocco, a Review", via: https://www.mdpi.com/2413-8851/8/2/28
+# Source: Bounoua et al. (2024), "Urban Sustainability Development in Morocco, a Review",
+# https://www.mdpi.com/2413-8851/8/2/28. Nicht als Tabelle im Artikel, sondern berechnet:
+# Summe der versiegelten Fläche (ISA) der Städte einer Region im End- ÷ Anfangsjahr aus Tab. 1,
+# Städte je Region aus Tab. 2. Beispiel Casablanca-Settat: (169,97 + 31,23) / (153,9 + 23,76) = 1,13.
 
 gdf_new_urban_areas = gpd.GeoDataFrame(columns=gdf_landuse_urban.columns, crs=gdf_landuse_urban.crs)
 
@@ -75,7 +80,7 @@ for region in gdf_morocco_regions['Nom_Region']:
     if gdf_landuse_urban_region.area.sum() == 0:
         continue
     goal = gdf_landuse_urban_region.area.sum() * urbanisation
-    s = np.sqrt(urbanisation)  # Linear scaling
+    s = np.sqrt(urbanisation)  # Fläche × f heißt Seitenlänge × √f
 
     # Scale of urbanareas
     gdf_urban = gdf_landuse_urban_region.copy()
