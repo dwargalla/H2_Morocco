@@ -19,9 +19,7 @@ scipy>=1.10             # rebuild_flow_direction_grid.py
 # Cost_analysis/00_era5_download.py (Copernicus CDS)
 cdsapi>=0.7.2           # neue CDS-API seit 2024
 
-# Cost_analysis/re_data.py (renewables.ninja API)
-requests>=2.31
-python-dotenv>=1.0      # liest RENEWABLES_NINJA_TOKEN und CARTO_API_KEY aus .env
+python-dotenv>=1.0      # liest CARTO_API_KEY und CDS_API_KEY aus .env
 
 # Cost_analysis/FLH_el.py (needs a Gurobi license)
 pypsa>=0.25             # Network.optimize()

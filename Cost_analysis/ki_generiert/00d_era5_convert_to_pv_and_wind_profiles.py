@@ -83,7 +83,7 @@ wind_atlas_file = Path('../../data/interim/layers/Wind_pot_morocco_FLH.shp')
 profiles_file = Path('../../data/interim/re_profiles/era5_pv_wind_electricity.csv')
 summary_file = Path('../../data/interim/re_profiles/era5_reference_points_summary.csv')
 
-# Wind: wie die Turbine IEC III des Global Wind Atlas; PV: wie in 01_re_data.py
+# Wind: wie die Turbine IEC III des Global Wind Atlas; PV: wie früher in 01_re_data.py (renewables.ninja)
 HUB_HEIGHT = 100                 # Nabenhöhe [m], wie Global Wind Atlas und ERA5 (u100, v100)
 RATED_POWER = 3.45e6             # Nennleistung [W]
 ROTOR_DIAMETER = 136             # Rotordurchmesser [m], Turbine IEC III des Global Wind Atlas

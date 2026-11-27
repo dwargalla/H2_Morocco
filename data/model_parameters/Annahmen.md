@@ -80,7 +80,7 @@ Alle Kosten-, Wirkungsgrad- und Lebensdauerwerte stehen in **`model_parameters.c
 
 | Annahme | Wert | Wo | Quelle / Begründung | Ablage | Nr. |
 |---|---|---|---|---|---|
-| Wetterjahr der Profile | 2019 (renewables.ninja) | `data/raw/renewables_ninja/` | Altbestand | Methode | 1, 7, 10, 41 |
+| Wetterjahr der Profile | 2019 (ERA5; bis 18.11.2026 renewables.ninja) | `data/raw/era5/` | Festlegung im Projekt | Methode | 1, 7, 10, 41 |
 | Referenzpunkte | 50 von 100 Standorten | `Cost_analysis/ki_generiert/01b_flh_re.py:36` | Altbestand | Code | 2 |
 | Auslegung je Standort | PyPSA mit Gurobi, je Szenariojahr getrennt | `Cost_analysis/02_FLH_el.py:48, 104` | Festlegung im Projekt | Methode | 8 |
 | Zuordnung Zelle → Referenzpunkt | nächster Punkt nach (Volllaststunden PV, Volllaststunden Wind) | `Cost_analysis/04_…py:281` | Festlegung im Projekt | Methode | |

@@ -50,12 +50,10 @@ H2_Morocco/
 │   ├── custom.py             Hilfsfunktion list_index() für Zell-Verschneidungen
 │   ├── *.py                  Kriterien- und Wasserskripte, mca_maps.py, nogo_maps.py (siehe unten)
 │   ├── MapScripts/           Skripte, die nur Karten zeichnen (Infrastruktur, Landnutzung, PV/Wind, Wasser)
-│   ├── ki_generiert/         von Claude geschriebene Skripte (ersetzen QGIS-Schritte)
-│   └── old/                  veraltete Skripte
+│   └── ki_generiert/         von Claude geschriebene Skripte (ersetzen QGIS-Schritte)
 ├── Cost_analysis/            nur Code
 │   ├── 00_…05_*.py           Pipeline der Kostenanalyse (siehe unten)
-│   ├── ki_generiert/         von Claude geschriebene Skripte (00b–00d ERA5-Profile, 01b_flh_re.py, 01c_cell_flh_re.py)
-│   └── 01_old/               veraltete Skripte
+│   └── ki_generiert/         von Claude geschriebene Skripte (00b–00d ERA5-Profile, 01b_flh_re.py, 01c_cell_flh_re.py)
 ├── Fehlerprotokoll_Code.md   bekannte Fehler in Code, Daten und Annahmen (lokal, nicht im Repo)
 ├── Fehlerprotokoll_Paper.md  offene Punkte im Manuskript: Text, Tabellen, Literatur (lokal)
 └── requirements.txt
@@ -74,7 +72,7 @@ pip install -r requirements.txt
 ```
 
 - `02_FLH_el.py` braucht zusätzlich eine **Gurobi-Lizenz** (für Hochschulen kostenlos).
-- `01_re_data.py` braucht einen **API-Token von [renewables.ninja](https://www.renewables.ninja/api/)**. Er wird aus `.env` gelesen: `cp .env.example .env` und `RENEWABLES_NINJA_TOKEN` eintragen. `.env` ist per `.gitignore` vom Repo ausgeschlossen.
+- `00_era5_download.py` braucht einen **CDS-API-Key** von Copernicus. Er wird aus `.env` gelesen: `cp .env.example .env` und `CDS_API_KEY` eintragen. `.env` ist per `.gitignore` vom Repo ausgeschlossen.
 - Die Kartenskripte (`*_map(s).py`, `05_results_cost.py`) brauchen einen **CARTO-API-Key** für die Hintergrundkarte ([anfordern](https://carto.com/basemaps/apikey/)), ebenfalls in `.env` als `CARTO_API_KEY`. Ohne Key liefert CARTO die Kacheln mit dem Wasserzeichen „API KEY REQUIRED“ aus.
 
 **Direkt in VS Code starten:** Öffne das gewünschte Skript und klicke oben rechts auf **Python-Datei ausführen**. Wähle über **Python: Interpreter auswählen** die Python-Umgebung `H2_Morocco/.venv` aus (wenn `H2_Morocco` selbst geöffnet ist: `.venv`).
@@ -86,7 +84,7 @@ python MCA/mca_maps.py
 python Cost_analysis/04_cost_analysis_h2_morocco.py
 ```
 
-Benötigte Eingangsdaten, Pakete, API-Zugangsdaten und Solver-Lizenzen müssen weiterhin vorhanden sein. Die archivierten Skripte in `MCA/old/` und `Cost_analysis/01_old/` enthalten teilweise alte absolute Windows-Pfade und sind von dieser Anpassung ausgenommen.
+Benötigte Eingangsdaten, Pakete, API-Zugangsdaten und Solver-Lizenzen müssen weiterhin vorhanden sein. Die früheren Altskripte (`MCA/old/`, `Cost_analysis/01_old/`, `01_re_data.py`) wurden am 27.11.2026 gelöscht; sie stehen im Git-Tag `stand-vor-aqueduct`.
 
 ---
 
@@ -213,7 +211,6 @@ Alle Kostenannahmen (CAPEX, OPEX, Lebensdauer, Zinssatz 8 %) stehen mit Quellena
 | 0b | `ki_generiert/00b_era5_merge_months.py` | `data/raw/era5/` | alle Monate in eine Datei → `data/interim/era5/era5_morocco.nc` |
 | 0c | `ki_generiert/00c_era5_sample_reference_points.py` | ERA5, `PV_WIND_50_Punkte.xlsx` (Blatt `PV_Punkte`) | ERA5 an den 50 Referenzpunkten → `data/interim/re_profiles/era5_reference_points.nc` |
 | 0d | `ki_generiert/00d_era5_convert_to_pv_and_wind_profiles.py` | ERA5 der Punkte, Wind-Volllaststunden je Zelle (Global Wind Atlas) | stündliche PV- und Windprofile je 1 kW → `data/interim/re_profiles/era5_pv_wind_electricity.csv`; Wind 100 m, Rotor 136 m (IEC III), Parkkurve, auf den Atlaswert der Zelle kalibriert |
-| 1 | `01_re_data.py` | `data/raw/renewables/PV_WIND_50_Punkte.xlsx` | Download von renewables.ninja-Profilen → `data/raw/renewables_ninja/`. **Seit 18.11.2026 nicht mehr genutzt** (Profile und Orte vertauscht, Fehlerprotokoll Nr. 41) |
 | 1b | `ki_generiert/01b_flh_re.py` | ERA5-Profile | Volllaststunden je Standort (Jahressumme der Profile) → `data/interim/re_profiles/flh_re.csv` |
 | 1c | `ki_generiert/01c_cell_flh_re.py` | PV- und Wind-Kriterium der MCA | PV-Ertrag und Wind-Volllaststunden je Zelle → `data/interim/re_profiles/cell_flh_re.csv` |
 | 2 | `02_FLH_el.py` | ERA5-Profile | PyPSA-Optimierung je Referenzpunkt (50) und Szenariojahr: kostenoptimaler Mix aus PV, Wind und Elektrolyseur → `data/interim/re_profiles/FLH_electrolyzer_{2025,2050}.csv` (Volllaststunden Elektrolyseur, PV und Wind in MW je MW Elektrolyseur) |
@@ -266,7 +263,7 @@ Neue Skripte, die Claude (Claude Code) geschrieben hat, liegen in eigenen Untero
 **Vorhandene Skripte, die Claude am 05.11.2026 inhaltlich geändert hat** (Diff in Git):
 - `MCA/Grid_morocco/grid_morocco.py`: schreibt zusätzlich `grid_morocco_clear.shp` (Zuschnitt auf die Landesgrenze)
 - `MCA/water_forecast.py`: schreibt zusätzlich Wasser 2050 für die Kostenanalyse (Block aus Commit `0ff553c`)
-- `Cost_analysis/01_re_data.py`: nur noch Download nach `data/raw/renewables_ninja/`, Rechenteil nach `01b_flh_re.py`
+- `Cost_analysis/01_re_data.py`: nur noch Download nach `data/raw/renewables_ninja/`, Rechenteil nach `01b_flh_re.py` (am 27.11.2026 gelöscht)
 - `Cost_analysis/02_FLH_el.py`: Auslegung je Szenariojahr; Volllaststunden und PV/Wind bezogen auf den Elektrolyseur (MW je MW)
 - `Cost_analysis/03_assignment_re_data.py`: je Szenariojahr eine Datei
 - `Cost_analysis/04_cost_analysis_h2_morocco.py`: Wasser aus `data/interim/water/`, `cell_flh_re.csv` aus `data/interim/re_profiles/`, HGÜ-Netzkosten nach DEA 2025 mit Verlusten und ohne Netz bei Eigenversorgung, PV/Wind-Leistung in MW (F-04), PV-OPEX (F-07), Auslegung je Jahr
