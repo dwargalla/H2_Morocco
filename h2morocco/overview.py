@@ -30,7 +30,7 @@ H2_LHV_KWH_PER_KG = 33.33   # nur für die Anzeige in €/kg
 COMPONENTS = {
     'Electrolyzer_cost [EUR/MWh_h2]':  'Elektrolyseur',
     'RE_cost [EUR/MWh_h2]':            'Strom (PV + Wind)',
-    'Distribution_cost [EUR/MWh_h2]':  'HGÜ-Netz',
+    'Grid_cost [EUR/MWh_h2]':  'HGÜ-Netz',
     'Pipeline_cost [EUR/MWh_h2]':      'H2-Pipeline',
     'Water_cost [EUR/MWh_h2]':         'Wasser',
 }
@@ -44,7 +44,7 @@ def cost_metrics(df_results_2025, df_results_2050):
     """Kennzahlen eines Laufs: Median, 5./95. Perzentil der LCOH und mittlere Kostenanteile je Jahr."""
     metrics = {}
     for year, df in ((2025, df_results_2025), (2050, df_results_2050)):
-        total = pd.to_numeric(df[f'H2_Price_{year} [EUR/MWh_h2]'])
+        total = pd.to_numeric(df[f'LCOH_{year} [EUR/MWh_h2]'])
         metrics[f'lcoh_{year}_median'] = round(total.median(), 2)
         metrics[f'lcoh_{year}_p05'] = round(total.quantile(0.05), 2)
         metrics[f'lcoh_{year}_p95'] = round(total.quantile(0.95), 2)

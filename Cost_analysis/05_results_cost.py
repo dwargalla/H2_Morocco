@@ -75,7 +75,7 @@ gdf_north = gdf_grid_morocco[gdf_grid_morocco.geometry.centroid.y >= y_limit]
 # Costs 2025
 fig, ax = plt.subplots(figsize=(15, 10))
 gdf_morocco_boundary.plot(ax=ax, edgecolor='black', facecolor="none", linewidth=2)
-gdf_grid_morocco.plot(ax=ax, cmap=theme_rating, column=df_res_2025['H2_Price_2025 [EUR/MWh_h2]'], legend=True, legend_kwds={"label": r"$\mathrm{[€/MWh_{H_2}]}$", "orientation": "vertical"})
+gdf_grid_morocco.plot(ax=ax, cmap=theme_rating, column=df_res_2025['LCOH_2025 [EUR/MWh_h2]'], legend=True, legend_kwds={"label": r"$\mathrm{[€/MWh_{H_2}]}$", "orientation": "vertical"})
 cx.add_basemap(ax, crs=gdf_morocco_boundary.crs, source=basemap)
 plt.axis('off')
 cbar_ax = fig.axes[-1]
@@ -88,7 +88,7 @@ plt.show()
 # Costs 2050
 fig, ax = plt.subplots(figsize=(15, 10))
 gdf_morocco_boundary.plot(ax=ax, edgecolor='black', facecolor="none", linewidth=2)
-gdf_grid_morocco.plot(ax=ax, cmap=theme_rating, column=df_res_2050['H2_Price_2050 [EUR/MWh_h2]'], legend=True, legend_kwds={"label": r"$\mathrm{[€/MWh_{H_2}]}$", "orientation": "vertical"})
+gdf_grid_morocco.plot(ax=ax, cmap=theme_rating, column=df_res_2050['LCOH_2050 [EUR/MWh_h2]'], legend=True, legend_kwds={"label": r"$\mathrm{[€/MWh_{H_2}]}$", "orientation": "vertical"})
 cx.add_basemap(ax, crs=gdf_morocco_boundary.crs, source=basemap)
 plt.axis('off')
 cbar_ax = fig.axes[-1]
@@ -100,8 +100,8 @@ plt.show()
 
 # Kostenanteile
 labels = ['Electrolyzer', 'Electricity Cost', 'Grid Cost', 'Pipeline Cost', 'Water Cost']
-costs_2025 = [round(df_res_2025['Electrolyzer_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2025['RE_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2025['Distribution_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2025['Pipeline_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2025['Water_cost [EUR/MWh_h2]'].mean(), 2)]
-costs_2050 = [round(df_res_2050['Electrolyzer_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2050['RE_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2050['Distribution_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2050['Pipeline_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2050['Water_cost [EUR/MWh_h2]'].mean(), 2)]
+costs_2025 = [round(df_res_2025['Electrolyzer_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2025['RE_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2025['Grid_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2025['Pipeline_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2025['Water_cost [EUR/MWh_h2]'].mean(), 2)]
+costs_2050 = [round(df_res_2050['Electrolyzer_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2050['RE_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2050['Grid_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2050['Pipeline_cost [EUR/MWh_h2]'].mean(), 2), round(df_res_2050['Water_cost [EUR/MWh_h2]'].mean(), 2)]
 x = np.arange(len(labels))  # the label locations
 width = 0.35  # the width of the bars
 fig, ax = plt.subplots(figsize=(10, 6))
@@ -145,5 +145,5 @@ plt.savefig(str(fig_dir / "bar_cost_components_morocco.png"), format="png", dpi 
 plt.show()
 
 # Results export (csv)
-df_res = pd.concat([df_res_2025['H2_Price_2025 [EUR/MWh_h2]'], df_res_2050['H2_Price_2050 [EUR/MWh_h2]']], axis=1)
+df_res = pd.concat([df_res_2025['LCOH_2025 [EUR/MWh_h2]'], df_res_2050['LCOH_2050 [EUR/MWh_h2]']], axis=1)
 df_res.to_csv(run_dir / 'results_cost_morocco_2025_2050.csv', index=False)

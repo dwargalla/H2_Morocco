@@ -88,7 +88,7 @@ for name, n in [('MCA', len(df_mca)), ('No-Go', len(allowed))] + [(f'Kosten {y}'
 
 results = pd.DataFrame({
     **{f'MCA_{year}':  df_mca[f'MCA_Morocco_{year}'] for year in YEARS},
-    **{f'LCOH_{year}': df_cost[year][f'H2_Price_{year} [EUR/MWh_h2]'] for year in YEARS},
+    **{f'LCOH_{year}': df_cost[year][f'LCOH_{year} [EUR/MWh_h2]'] for year in YEARS},
 })
 sources = {
     'cost_run': cost_run.name,

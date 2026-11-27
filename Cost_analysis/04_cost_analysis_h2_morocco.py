@@ -343,8 +343,8 @@ def h2_cost_per_cell(year, electrolyzer_annual_cost, electrolyzer_efficiency, co
     """
     df_results = pd.DataFrame(columns= ['index_source_cell', 'FLH_electrolyzer' ,
                                         'Water_cost [EUR/MWh_h2]', 'Electrolyzer_cost [EUR/MWh_h2]',
-                                        'RE_cost [EUR/MWh_h2]', 'Distribution_cost [EUR/MWh_h2]',
-                                        'Pipeline_cost [EUR/MWh_h2]', f'H2_Price_{year} [EUR/MWh_h2]',
+                                        'RE_cost [EUR/MWh_h2]', 'Grid_cost [EUR/MWh_h2]',
+                                        'Pipeline_cost [EUR/MWh_h2]', f'LCOH_{year} [EUR/MWh_h2]',
                                         'Transmission_km', 'Water_source', 'Water_transport_km'],
                                         index=range(len(gdf_grid)))
 
@@ -435,9 +435,9 @@ def h2_cost_per_cell(year, electrolyzer_annual_cost, electrolyzer_efficiency, co
         df_results.at[i, 'Water_cost [EUR/MWh_h2]']          = water_cost/h2_production_mwh
         df_results.at[i, 'Electrolyzer_cost [EUR/MWh_h2]']   = electrolyzer_annual_cost/h2_production_mwh
         df_results.at[i, 'RE_cost [EUR/MWh_h2]']             = cost_re_cells.loc[source_cell]/h2_production_mwh
-        df_results.at[i, 'Distribution_cost [EUR/MWh_h2]']   = grid_cost.loc[source_cell]/h2_production_mwh   # Netz inkl. Verluste
+        df_results.at[i, 'Grid_cost [EUR/MWh_h2]']   = grid_cost.loc[source_cell]/h2_production_mwh   # Netz inkl. Verluste
         df_results.at[i, 'Pipeline_cost [EUR/MWh_h2]']       = df_h2_pipeline_cost.iat[i, 0]/h2_production_mwh
-        df_results.at[i, f'H2_Price_{year} [EUR/MWh_h2]']    = lcoh_excl_water + water_cost/h2_production_mwh
+        df_results.at[i, f'LCOH_{year} [EUR/MWh_h2]']    = lcoh_excl_water + water_cost/h2_production_mwh
         df_results.at[i, 'Transmission_km']                  = distance_km[cost_re_cells.index.get_loc(source_cell)]
         df_results.at[i, 'Water_source']                     = water_source
         df_results.at[i, 'Water_transport_km']               = water_transport_km
