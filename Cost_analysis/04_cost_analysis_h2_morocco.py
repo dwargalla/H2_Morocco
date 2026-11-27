@@ -188,7 +188,9 @@ surface_water_left_2050, ground_water_left_2050 = water_left_after_use(
 ############################################################
 # 3. Geometrie: Küstenzellen und Entfernungen
 ############################################################
-is_coastal_cell = gdf_grid.intersects(gdf_coast.union_all())
+# Küstenzelle: Abstand zur Küstenlinie höchstens 1 m. Ein reiner Berührungstest (intersects)
+# hängt bei zwei Zellen von Rundungen ab (Abstand ~1e-11 m, Fehlerprotokoll Nr. 111).
+is_coastal_cell = gdf_grid.distance(gdf_coast.union_all()) <= 1    # [m]
 coastal_cells   = is_coastal_cell[is_coastal_cell == True].index
 
 # Distance all cells to all cells
@@ -391,7 +393,7 @@ def h2_cost_per_cell(year, electrolyzer_annual_cost, electrolyzer_efficiency, co
             remaining_demand = remaining_demand - ground_water_used
             water_cost += ground_water_used * water_ground_cost
             if remaining_demand > 0: # we have to use desalination or transport water from other cell
-                cell_is_coastal = any(gdf_grid.geometry[i].intersects(gdf_coast.geometry))
+                cell_is_coastal = is_coastal_cell[i]    # gleicher Test wie oben (Abschnitt 3)
                 if cell_is_coastal:
                     water_source = 'desalination'
                     desalinated_water = remaining_demand

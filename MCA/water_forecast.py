@@ -153,9 +153,11 @@ ds_water_50_50 = ds_water_avail + ds_water_res
 list_water = []
 for i in range(len(gdf_grid)):
     cell = gdf_grid.geometry[i]
-    cell_intersection = cell.intersects(gdf_coast.geometry)
+    # Küstenzelle: Abstand zur Küstenlinie höchstens 1 m. Ein reiner Berührungstest (intersects)
+    # hängt bei zwei Zellen von Rundungen ab (Abstand ~1e-11 m, Fehlerprotokoll Nr. 111).
+    cell_at_coast = gdf_coast.distance(cell) <= 1    # [m]
     
-    if any(cell_intersection):
+    if any(cell_at_coast):
         score = 100
     else:
         score = ds_water_50_50[i]
